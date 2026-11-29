@@ -4,9 +4,24 @@
 
 import { FACT_TYPES } from "./facts.ts";
 
-export const FACTS_MODEL = "claude-sonnet-5-5";
-export const FACTS_MAX_TOKENS = 4096;
+// Claude Opus 5.5: thinking is always on and forced tool_choice is refused,
+// so the request asks for the tool by name (tool_choice auto) and the tool is
+// strict, which keeps every call schema-valid. ANTHROPIC_FACTS_MODEL can
+// override the model (re-run the benchmark first).
+export const FACTS_MODEL = "claude-opus-5-5";
+export const FACTS_MAX_TOKENS = 16000;
+export const FACTS_EFFORT = "medium";
 export const FACTS_CONTRACT_VERSION = "facts-1";
+export const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
+export const ANTHROPIC_VERSION = "2023-06-01";
+// On a safety decline the API retries on a fallback model inside the same call.
+export const ANTHROPIC_BETA = "server-side-fallback-2026-07-01";
+// Opus 5.5 list prices, USD per million tokens (thinking counts as output).
+export const FACTS_USD_PER_MTOK_INPUT = 4.0;
+export const FACTS_USD_PER_MTOK_OUTPUT = 20.0;
+/** Limits on what one call may send, so a runaway client cannot spend the budget. */
+export const MAX_TURNS = 400;
+export const MAX_TRANSCRIPT_CHARS = 60_000;
 
 export const FACTS_SYSTEM = [
   "You extract clinical FACTS from a doctor-patient (or physiotherapist-patient) conversation in an Indian clinic.",
@@ -19,11 +34,13 @@ export const FACTS_SYSTEM = [
   "5. Do not leave anything out: every complaint, symptom detail (site, onset, duration, severity, what makes it worse or better), medicine (taking, stopped, started), allergy and its reaction, past illness or surgery, family and social history, vital, order, prescription, advice, follow-up and danger sign.",
   "6. Mark certainty 'uncertain' when the speaker was unsure ('shayad', 'maybe', 'I think').",
   "7. Do not repeat the same fact; keep labels short (2-4 words).",
+  "Call the record_facts tool exactly once with every fact. Do not answer in prose.",
 ].join("\n");
 
 export const FACTS_TOOL = {
   name: "record_facts",
   description: "Record every clinical fact in the conversation, each with its exact evidence.",
+  strict: true,
   input_schema: {
     type: "object",
     properties: {
@@ -42,14 +59,34 @@ export const FACTS_TOOL = {
             certainty: { type: "string", enum: ["stated", "uncertain"] },
           },
           required: ["type", "label", "turn", "quote", "certainty"],
+          additionalProperties: false,
         },
       },
     },
     required: ["facts"],
+    additionalProperties: false,
   },
 } as const;
 
 /** The transcript as the model sees it: numbered turns, speaker named. */
 export function numberedTranscript(turns: { speaker: string; text: string }[]): string {
   return turns.map((t, i) => `[${i}] ${t.speaker === "clinician" ? "CLINICIAN" : t.speaker === "patient" ? "PATIENT" : t.speaker === "attendant" ? "ATTENDANT" : "SPEAKER"}: ${t.text}`).join("\n");
+}
+
+/** The Messages API request, shared by the edge function and the benchmark. */
+export function factsRequest(turns: { speaker: string; text: string }[], model = FACTS_MODEL) {
+  return {
+    model,
+    max_tokens: FACTS_MAX_TOKENS,
+    system: FACTS_SYSTEM,
+    output_config: { effort: FACTS_EFFORT },
+    tools: [FACTS_TOOL],
+    tool_choice: { type: "auto" },
+    fallbacks: "default",
+    messages: [{ role: "user", content: `Conversation (turns numbered from 0):\n\n${numberedTranscript(turns)}` }],
+  };
+}
+
+export function anthropicHeaders(apiKey: string): Record<string, string> {
+  return { "x-api-key": apiKey, "anthropic-version": ANTHROPIC_VERSION, "anthropic-beta": ANTHROPIC_BETA, "content-type": "application/json" };
 }

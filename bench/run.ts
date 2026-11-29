@@ -3,7 +3,7 @@
 // Replay a saved run: node --experimental-strip-types bench/run.ts --replay bench/runs/<file>.json
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { FACTS_CONTRACT_VERSION, FACTS_MAX_TOKENS, FACTS_MODEL, FACTS_SYSTEM, FACTS_TOOL, numberedTranscript } from "../supabase/functions/ambient-facts/contract.ts";
+import { ANTHROPIC_MESSAGES_URL, FACTS_CONTRACT_VERSION, FACTS_MODEL, anthropicHeaders, factsRequest } from "../supabase/functions/ambient-facts/contract.ts";
 import type { Fact } from "../supabase/functions/ambient-facts/facts.ts";
 import { scoreCase, summarise, type Case } from "./score.ts";
 
@@ -18,16 +18,9 @@ if (replayAt > -1) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) { console.error("Set ANTHROPIC_API_KEY to run live, or pass --replay <saved run>."); process.exit(2); }
   for (const c of cases) {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({
-        model: FACTS_MODEL, max_tokens: FACTS_MAX_TOKENS, system: FACTS_SYSTEM,
-        tools: [FACTS_TOOL], tool_choice: { type: "tool", name: FACTS_TOOL.name },
-        messages: [{ role: "user", content: `Conversation (turns numbered from 0):\n\n${numberedTranscript(c.turns)}` }],
-      }),
-    });
+    const res = await fetch(ANTHROPIC_MESSAGES_URL, { method: "POST", headers: anthropicHeaders(key), body: JSON.stringify(factsRequest(c.turns)) });
     const body = await res.json();
+    if (!res.ok || body.stop_reason === "refusal") process.stderr.write(`${c.id}: HTTP ${res.status} ${body.stop_reason ?? ""}\n`);
     const tool = (body.content ?? []).find((b: { type: string }) => b.type === "tool_use");
     outputs[c.id] = tool?.input?.facts ?? [];
     process.stderr.write(`${c.id}: ${outputs[c.id].length} facts\n`);
