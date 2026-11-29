@@ -5,6 +5,19 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-29
+
+Ambient-first, Phase A part 1 (`docs/specs/ambient-first.md`). Live use needs two of the owner's go-aheads: migration 0025 (`supabase/proposed/0025_ambient_fact_store.sql`) and deploying the `ambient-facts` function. Until both are done the live site behaves exactly as before.
+
+### Added
+- **What was said** (review tray) in the doctor's and physiotherapist's consult: after recording, every fact heard (complaint, symptoms, medicines, allergies, history, vitals, the examination the doctor said aloud, orders, prescriptions said, advice, follow-up, danger signs) is listed with its **evidence**: who said it, which turn, and the exact words, highlighted. Accept, edit or reject each; **Add to note** copies only accepted facts into History, Examination and Plan.
+- **Nothing invented gets through:** a fact whose quoted words are not in that turn, an exam finding or order that did not come from the clinician, or any diagnosis is shown apart as "not found in the conversation" and cannot be accepted.
+- **Left-out check:** what was said but is not yet in the note is listed live, and **sign-off stops** if an allergy, danger sign, medicine or order is missing ("Add them to the note" or "Sign without them", which is written to the audit log).
+- **Does not match the record:** for example a new allergy, "no allergies" when the record lists one, or a medicine the patient says they stopped.
+- Edge function `ambient-facts` (consent first; same hospital, role and monthly-budget checks as recording; Claude Opus 5.5 with a strict tool and a safety fallback; patient words never logged; nothing returned unless it was saved). Shared rules in `supabase/functions/ambient-facts/facts.ts`.
+- **Benchmark** of 12 synthetic consultations (Hinglish, Marathi-English, English; orthopaedics, general practice, paediatrics, obstetrics, physiotherapy, reception) with a scorer (`bench/`): recall, missed critical facts, unsupported facts and rule breaks. A live run needs the Anthropic key (`node --experimental-strip-types bench/run.ts`).
+- The demo runs the real `ambient-facts` handler on a recorded Hinglish knee consultation, with one invented fact to show the check working.
+
 ## [0.13.1] - 2026-11-29
 
 ### Fixed

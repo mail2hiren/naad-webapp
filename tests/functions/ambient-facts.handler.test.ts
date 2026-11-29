@@ -166,3 +166,16 @@ test('a vendor failure, refusal or missing tool call is a clean 502 that leaks n
   assert.ok(logs.length >= 3);
   for (const l of logs) assert.doesNotMatch(l, /knee|dard|penicillin/i);
 });
+
+test('if the fact store is missing, no facts are handed back as if saved', async () => {
+  const db = seed();
+  const createClient = (u: string, k: string, o?: Record<string, unknown>) => {
+    const c = fakeSupabase(db, 'u-surg')(u, k, o);
+    const from = c.from.bind(c);
+    return { ...c, from: (t: string) => (t === 'ambient_sessions' ? { ...from(t), insert: async () => ({ data: null, error: { message: 'relation does not exist' } }) } : from(t)) };
+  };
+  const req = new Request('https://x/functions/v1/ambient-facts', { method: 'POST', headers: { authorization: 'Bearer jwt' }, body: JSON.stringify(ok) });
+  const res = await handle(req, { env: (k) => ENV[k], fetch: vendor().fetch, createClient });
+  assert.equal(res.status, 503);
+  assert.equal(db.ambient_facts.length, 0);
+});

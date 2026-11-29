@@ -16,6 +16,11 @@ import { MyDay } from '../components/doctor/MyDay';
 import { PatientSnapshot } from '../components/doctor/PatientSnapshot';
 import { OrdersPanel } from '../components/doctor/OrdersPanel';
 import { RxTools } from '../components/doctor/RxTools';
+import { FactsReview } from '../components/doctor/FactsReview';
+import { useAmbientFacts, turnsFromDiarized, type FactRow } from '../hooks/useAmbientFacts';
+import { factLine, gaps as factGaps, mustNotMiss, noteSections, noteText } from '../lib/factsNote';
+import { contradictions as factContradictions, parseTranscript, type CheckedFact, type Turn } from '../../supabase/functions/ambient-facts/facts.ts';
+import { DEMO_TURNS } from '../mock/demoConversation';
 import { ConsultationQualityGate, type QualityFlag } from './doctor/ConsultationQualityGate';
 import { normalizeClinicalNote, toBullets } from '../lib/clinicalNote';
 import { STAGE_LABEL, fmtDateTime, stagePillTone } from '../lib/journey';
@@ -127,6 +132,51 @@ export default function DoctorView() {
     patientId: activePatientId,
     encounterId: encounter?.id ?? null,
   });
+  const captureStage = practitioner?.specialty === 'Physiotherapy' ? 'physio' as const : 'consult' as const;
+  // What was said, as facts with evidence, for the doctor to review (Phase A).
+  const factsTray = useAmbientFacts(activePatientId, practitioner?.name ?? '');
+  const [leftOutOpen, setLeftOutOpen] = useState(false);
+  const factGapList = useMemo(() => factGaps(factsTray.facts, noteText(noteDraft, rxDraft)), [factsTray.facts, noteDraft, rxDraft]);
+  const factConflicts = useMemo(() => (patient ? factContradictions(
+    factsTray.facts.filter((f) => f.review !== 'rejected').map((f) => ({
+      ...f, turn: f.turn_idx, detail: f.detail ?? undefined, status: (f.med_status ?? undefined) as CheckedFact['status'], problem: f.problem ?? undefined,
+    })),
+    { allergies: patient.allergies ?? [], medications: patient.medications ?? [] },
+  ) : []), [factsTray.facts, patient]);
+
+  function extractFacts(turns: Turn[], source: 'audio' | 'typed') {
+    if (!activePatientId || !encounter) return;
+    void factsTray.extract({ stage: captureStage, patient_id: activePatientId, encounter_id: encounter.id, turns, source });
+  }
+
+  /** Copies accepted facts (or the given ones, which counts as accepting them) into the note. */
+  function addFactsToNote(only?: FactRow[]) {
+    if (!noteDraft) return;
+    const rows = (only ?? factsTray.facts).filter((f) => f.supported && !f.inNote && f.review !== 'rejected');
+    const chosen = rows.map((f) => (only && f.review === 'pending' ? { ...f, review: 'accepted' as const } : f));
+    if (only) chosen.forEach((f) => { if (f.review === 'accepted' && rows.find((r) => r.id === f.id)?.review === 'pending') void factsTray.review(f.id, 'accepted'); });
+    const sec = noteSections(chosen);
+    const s = noteDraft.soapSummary;
+    const addLines = (base: string, lines: string[]) => [base.trim(), ...lines.filter((l) => !base.includes(l))].filter(Boolean).join('\n');
+    updateNote({
+      soapSummary: {
+        ...s,
+        history: addLines(s.history, sec.history.map(factLine)),
+        examination: [...s.examination, ...sec.examination.map(factLine).filter((l) => !s.examination.includes(l))],
+        plan: addLines(s.plan, sec.plan.map(factLine)),
+      },
+    });
+    const ids = [...sec.history, ...sec.examination, ...sec.plan].map((f) => f.id);
+    factsTray.markInNote(ids);
+    if (ids.length) pushToast({ tone: 'ok', title: `${ids.length} facts added to the note`, detail: 'Each one is linked to what was said.' });
+  }
+
+  /** Sign-off stops if an allergy, danger sign, medicine or order was said but is not in the note. */
+  function requestSign() {
+    if (mustNotMiss(factGapList).length > 0) { setLeftOutOpen(true); return; }
+    void handleAuthorizeAndRoute();
+  }
+
   const [typedDictationText, setTypedDictationText] = useState('');
   const [showTypedDictation, setShowTypedDictation] = useState(false);
 
@@ -221,9 +271,11 @@ export default function DoctorView() {
     // Typed text supersedes a live recording: release the mic instead of
     // leaving it open (and un-uploaded) behind the typed note.
     if (realCapture.status === 'recording') realCapture.cancel();
-    const result = await realCapture.submitTypedText(typedDictationText.trim());
+    const typed = typedDictationText.trim();
+    const result = await realCapture.submitTypedText(typed);
     if (result) {
       applyExtraction(result);
+      extractFacts(parseTranscript(typed), 'typed');
       setTypedDictationText('');
       setShowTypedDictation(false);
     }
@@ -362,10 +414,14 @@ export default function DoctorView() {
   async function handleStopDictation() {
     if (!scriptedAmbient && realCapture.status === 'recording') {
       const result = await realCapture.stop();
-      if (result) applyExtraction(result);
-    } else if (scriptedAmbient && import.meta.env.MODE !== 'test') {
+      if (result) {
+        applyExtraction(result);
+        extractFacts(turnsFromDiarized(result.diarizedText), 'audio');
+      }
+    } else if (scriptedAmbient) {
       // Demo mode: show a realistic AI draft instead of an empty note.
-      applyExtraction(demoExtractionFor(practitioner?.specialty, patient?.triage?.complaints ?? ''));
+      if (import.meta.env.MODE !== 'test') applyExtraction(demoExtractionFor(practitioner?.specialty, patient?.triage?.complaints ?? ''));
+      extractFacts(DEMO_TURNS.map((t) => ({ ...t })), 'audio');
     }
     setDictationPaused(true);
     setQualityGateOpen(true);
@@ -798,6 +854,18 @@ export default function DoctorView() {
                     </Card>
                   )}
 
+                  {encounter && (
+                    <FactsReview
+                      status={factsTray.status}
+                      facts={factsTray.facts}
+                      turns={factsTray.turns}
+                      gaps={factGapList}
+                      contradictions={factConflicts}
+                      onReview={(id, r, edits) => { void factsTray.review(id, r, edits); }}
+                      onAddToNote={() => addFactsToNote()}
+                    />
+                  )}
+
                   {/* ---- Editable clinical note (Human-In-The-Loop) ------------ */}
                   {encounter && noteDraft && (
                     <Card>
@@ -1037,7 +1105,7 @@ export default function DoctorView() {
               variant="glow"
               data-testid="authorize-route"
               disabled={!encounter || authorizeBusy}
-              onClick={handleAuthorizeAndRoute}
+              onClick={requestSign}
             >
               {authorizeBusy ? 'Signing…' : 'Sign and finish'}
             </Btn>
@@ -1054,6 +1122,28 @@ export default function DoctorView() {
           <div className="text-ink text-lg font-semibold mb-1">{lightboxDoc.file_name}</div>
           <p className="text-ink-faint text-xs mb-4">Uploaded {lightboxDoc.uploaded_at?.slice(0, 10) ?? '—'}</p>
           <Btn variant="glow" onClick={() => setLightboxDoc(null)}>Close</Btn>
+        </Modal>
+      )}
+
+      {leftOutOpen && (
+        <Modal onClose={() => setLeftOutOpen(false)}>
+          <div data-testid="left-out-dialog" role="dialog" aria-modal="true" aria-labelledby="left-out-title">
+            <h2 id="left-out-title" className="text-base font-bold text-ink mb-1">Said in the visit, but not in the note</h2>
+            <p className="text-ink-soft text-sm mb-3">Add them so the record is complete, or sign without them if they do not belong.</p>
+            <ul className="text-sm text-ink list-disc pl-5 mb-4">
+              {mustNotMiss(factGapList).map((f) => <li key={f.id}>{factLine(f)}</li>)}
+            </ul>
+            <div className="flex gap-2 flex-wrap justify-end">
+              <Btn data-testid="left-out-sign-anyway" onClick={() => {
+                setLeftOutOpen(false);
+                void logAudit('sign-with-left-out', `${patient?.name ?? ''}: ${mustNotMiss(factGapList).length} items`);
+                void handleAuthorizeAndRoute();
+              }}>Sign without them</Btn>
+              <Btn variant="glow" data-testid="left-out-add" onClick={() => { addFactsToNote(mustNotMiss(factGapList)); setLeftOutOpen(false); }}>
+                Add them to the note
+              </Btn>
+            </div>
+          </div>
         </Modal>
       )}
 

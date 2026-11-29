@@ -197,13 +197,18 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const checked = checkFacts(raw.map((f: Fact) => ({ ...f, speaker: "unknown" as Speaker })), turns);
 
   const sessionId = shortId("as");
-  await admin.from("ambient_sessions").insert({
+  const { error: storeErr } = await admin.from("ambient_sessions").insert({
     id: sessionId, org_id: orgId, patient_id: patientId, encounter_id: encounterId, plan_id: planId, stage,
     practitioner_id: pract.id, consent: "given", consent_quote: body.consent_quote || null,
     language: body.language || null, source: body.source === "typed" ? "typed" : "audio",
     engine: model, contract_version: FACTS_CONTRACT_VERSION, status: "ended",
     ended_at: new Date().toISOString(), created_by: pract.name,
   });
+  if (storeErr) {
+    // The fact store (migration 0025) is not there or refused the row: never hand back facts that were not saved.
+    console.error("ambient_sessions insert failed");
+    return jsonResponse({ error: "fact_store_unavailable", message: "The review list is not available yet. The note works as usual." }, 503);
+  }
   await admin.from("ambient_turns").insert(turns.map((t, idx) => ({ session_id: sessionId, idx, org_id: orgId, speaker: t.speaker, text: t.text })));
   const factRows = checked.map((f) => ({
     id: shortId("af"), org_id: orgId, session_id: sessionId, patient_id: patientId,
