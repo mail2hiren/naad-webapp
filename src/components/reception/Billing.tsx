@@ -8,6 +8,9 @@ import {
   VISIT_LABEL, addDays, apptStart, balance, billTotals, clinicNow, clinicToday, dayKey, money, timeLabel,
 } from '../../lib/schedule';
 import { createBill, recordPayment, voidBill } from '../../lib/frontDesk';
+import { UpiCollect } from '../UpiPay';
+import { useOrganization } from '../../hooks/useOrganization';
+import { cleanRef } from '../../lib/upi';
 import { useRates } from '../../hooks/useHospitalSetup';
 import { CATEGORY_LABEL } from '../../lib/labels';
 import type { AppointmentRow, BillItem, BillRow, BillStatus, PatientRow, PaymentMethod } from '../../types/db';
@@ -41,6 +44,7 @@ export function BillModal({
 }: { appointment?: AppointmentRow | null; patient?: PatientRow | null; bills: BillRow[]; onClose: () => void; onCreated: (b: BillRow) => void }) {
   const { orgId, patients, practitioners, pushToast, logAudit } = useClinic();
   const { practitioner: me } = useAuth();
+  const { org } = useOrganization(orgId);
   const apptPatient = appointment ? patients.find((p) => p.id === appointment.patient_id) ?? null : null;
   const [patient, setPatient] = useState<PatientRow | null>(apptPatient ?? initialPatient ?? null);
   const doc = appointment ? practitioners.find((p) => p.id === appointment.practitioner_id) : undefined;
@@ -53,6 +57,7 @@ export function BillModal({
   const [paidNow, setPaidNow] = useState<string | null>(null);
   const paid = paidNow === null ? t.total : Math.max(0, Number(paidNow) || 0);
   const [method, setMethod] = useState<PaymentMethod>('cash');
+  const [upiRef, setUpiRef] = useState('');
   const [saving, setSaving] = useState(false);
 
   // The admin's price list; until a hospital sets one up, a few common charges.
@@ -75,7 +80,7 @@ export function BillModal({
     setSaving(true);
     const { bill, error } = await createBill(orgId, bills, {
       patientId: patient.id, appointmentId: appointment?.id ?? null, items, discount: Number(discount) || 0,
-      paid, method, createdBy: me?.name ?? null,
+      paid, method, createdBy: me?.name ?? null, paymentRef: method === 'upi' ? cleanRef(upiRef) || null : null,
     }, clinicNow());
     setSaving(false);
     if (error || !bill) { pushToast({ tone: 'critical', title: 'Could not save the bill', detail: error ?? '' }); return; }
@@ -136,6 +141,7 @@ export function BillModal({
           <Field label="Paid now (₹)"><input data-testid="bill-paid" className={inputCls} inputMode="decimal" value={paidNow ?? String(t.total)} onChange={(e) => setPaidNow(e.target.value.replace(/[^\d.]/g, ''))} /></Field>
         </div>
         {paid > 0 && <MethodPicker value={method} onChange={setMethod} />}
+        {paid > 0 && method === 'upi' && <UpiCollect upiId={org?.upi_id} payee={org?.upi_payee_name || org?.name || 'Hospital'} amount={Math.min(paid, t.total)} note={`${patient?.name ?? 'Patient'} bill`} reference={upiRef} onReference={setUpiRef} />}
         <div className="rounded-lg bg-surface-2 px-3 py-2 text-sm" data-testid="bill-summary">
           <div className="flex justify-between"><span className="text-ink-soft">Subtotal</span><span>{money(t.subtotal)}</span></div>
           {t.discount > 0 && <div className="flex justify-between"><span className="text-ink-soft">Discount</span><span>− {money(t.discount)}</span></div>}
@@ -152,7 +158,9 @@ export function BillModal({
 }
 
 export function PaymentModal({ bill, onClose }: { bill: BillRow; onClose: () => void }) {
-  const { patients, pushToast, logAudit } = useClinic();
+  const { orgId, patients, pushToast, logAudit } = useClinic();
+  const { org } = useOrganization(orgId);
+  const [upiRef, setUpiRef] = useState('');
   const due = balance(bill);
   const [amount, setAmount] = useState(String(due));
   const [method, setMethod] = useState<PaymentMethod>('cash');
@@ -160,7 +168,7 @@ export function PaymentModal({ bill, onClose }: { bill: BillRow; onClose: () => 
   const p = patients.find((x) => x.id === bill.patient_id);
   async function save() {
     setBusy(true);
-    const error = await recordPayment(bill, Number(amount) || 0, method, clinicNow());
+    const error = await recordPayment(bill, Number(amount) || 0, method, clinicNow(), method === 'upi' ? cleanRef(upiRef) || null : null);
     setBusy(false);
     if (error) { pushToast({ tone: 'critical', title: 'Could not record the payment', detail: error }); return; }
     await logAudit('reception-payment', `${bill.number} ${money(Number(amount) || 0)} ${METHOD_LABEL[method]}`);
@@ -174,6 +182,7 @@ export function PaymentModal({ bill, onClose }: { bill: BillRow; onClose: () => 
         <p className="mt-1 mb-3 text-sm text-ink-soft">{p?.name} · total {money(bill.total)} · paid {money(bill.paid)} · due {money(due)}</p>
         <Field label="Amount (₹)"><input data-testid="pay-amount" className={inputCls} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} /></Field>
         <MethodPicker value={method} onChange={setMethod} />
+        {method === 'upi' && <UpiCollect upiId={org?.upi_id} payee={org?.upi_payee_name || org?.name || 'Hospital'} amount={Number(amount) || 0} note={`Bill ${bill.number}`} reference={upiRef} onReference={setUpiRef} />}
         <div className="flex gap-2">
           <Btn variant="glow" data-testid="pay-save" disabled={busy || !(Number(amount) > 0)} onClick={save}>Record payment</Btn>
           <Btn variant="ghost" onClick={onClose}>Cancel</Btn>
@@ -252,7 +261,7 @@ export function Receipt({ bill, onClose }: { bill: BillRow; onClose: () => void 
           <div className="mt-2 text-sm space-y-0.5">
             {bill.discount > 0 && <div className="flex justify-between"><span className="text-ink-soft">Discount</span><span>− {money(bill.discount)}</span></div>}
             <div className="flex justify-between font-semibold text-ink"><span>Total</span><span>{money(bill.total)}</span></div>
-            <div className="flex justify-between"><span className="text-ink-soft">Paid{bill.payment_method ? ` (${METHOD_LABEL[bill.payment_method]})` : ''}</span><span>{money(bill.paid)}</span></div>
+            <div className="flex justify-between"><span className="text-ink-soft">Paid{bill.payment_method ? ` (${METHOD_LABEL[bill.payment_method]}${bill.payment_ref ? `, ref ${bill.payment_ref}` : ''})` : ''}</span><span>{money(bill.paid)}</span></div>
             {due > 0 && <div className="flex justify-between font-semibold text-gate"><span>Balance due</span><span>{money(due)}</span></div>}
             {bill.status === 'void' && <div className="text-danger">Voided: {bill.void_reason}</div>}
           </div>

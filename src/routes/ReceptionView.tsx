@@ -948,6 +948,7 @@ export default function ReceptionView() {
       )}
 
       {booking && <BookingModal init={booking} onClose={() => { afterBooking.current = null; setBooking(null); }}
+        onPickOnCalendar={(p) => { setBooking(null); setNavParams(p ? { section: 'calendar', bookFor: p.id } : { section: 'calendar' }); }}
         onBooked={(_d, id) => {
           const after = afterBooking.current;
           afterBooking.current = null;

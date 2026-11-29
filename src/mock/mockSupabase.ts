@@ -61,7 +61,7 @@ type Listener = (payload: { eventType: 'INSERT' | 'UPDATE' | 'DELETE'; new: Row;
 
 const TABLES: Record<string, Row[]> = {
   organizations: [
-    { id: seed.ORG_ID, name: 'Naad Demo Hospital', city: 'Pune', ai_monthly_budget_usd: 45, plan: 'pilot', subscription_status: 'active', seat_limit: 25, address: 'FC Road, Pune', contact_phone: '+91 20 4000 1234', billing_email: null },
+    { id: seed.ORG_ID, name: 'Naad Demo Hospital', city: 'Pune', ai_monthly_budget_usd: 45, plan: 'pilot', subscription_status: 'active', seat_limit: 25, address: 'FC Road, Pune', contact_phone: '+91 20 4000 1234', billing_email: null, upi_id: 'naaddemo@okhdfcbank', upi_payee_name: 'Naad Demo Hospital' },
     { id: seed.ORG2_ID, name: 'Sahyadri Ortho Care', city: 'Nashik', ai_monthly_budget_usd: 20, plan: 'trial', subscription_status: 'trialing', seat_limit: 10, address: null, contact_phone: null, billing_email: null },
   ],
   practitioners: [...(seed.practitioners as unknown as Row[]), ...(seed.extraPractitioners as unknown as Row[])],
@@ -447,6 +447,15 @@ export function createMockSupabaseClient() {
             return { appointment_id: m.id, practitioner_id: m.practitioner_id, start_time: m.start_time, status: m.status, token_no: m.token_no ?? null, ahead, est_wait_minutes: ahead * slot };
           });
         return { data: rows, error: null };
+      }
+      if (fn === 'set_org_payment_details') {
+        // Like the real function: the hospital admin sets only the UPI fields.
+        const { data: sess } = await auth.getSession();
+        const me = TABLES.practitioners.find((p) => p.auth_user_id === sess.session?.user.id);
+        if (me?.role !== 'admin') return { data: null, error: { message: 'admins_only' } };
+        const org = TABLES.organizations.find((o) => o.id === me.org_id);
+        if (org) { org.upi_id = String(params?.p_upi_id ?? '').trim() || null; org.upi_payee_name = String(params?.p_payee_name ?? '').trim() || null; }
+        return { data: null, error: null };
       }
       if (fn === 'audit_chain_check') {
         // The demo has no hashes to check; report every entry as checked.

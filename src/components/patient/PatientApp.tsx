@@ -8,6 +8,8 @@ import { STAGE_LABEL } from '../../lib/journey';
 import { usePatientData, type PatientData } from '../../hooks/usePatientData';
 import { supabase } from '../../lib/supabaseClient';
 import { newId } from '../../lib/frontDesk';
+import { upiLink } from '../../lib/upi';
+import { UpiQr } from '../UpiPay';
 import { firstFreeSlot, patientFreeSlots } from '../../lib/patientBooking';
 import {
   STATUS_LABEL, VISIT_LABEL, apptStart, balance, clinicNow, clinicToday, dayLabel, money, slotLength, timeLabel, type Slot,
@@ -413,6 +415,9 @@ function Medicines({ data }: { data: PatientData }) {
 
 function Bills({ data, patient }: { data: PatientData; patient: PatientRow }) {
   const [open, setOpen] = useState<BillRow | null>(null);
+  const [paying, setPaying] = useState<BillRow | null>(null);
+  const upiId = data.hospital?.upi_id ?? null;
+  const payee = data.hospital?.upi_payee_name || data.hospital?.name || 'Hospital';
   const bills = [...data.bills].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const due = bills.reduce((s, b) => s + balance(b), 0);
   return (
@@ -427,11 +432,28 @@ function Bills({ data, patient }: { data: PatientData; patient: PatientRow }) {
                 <span className="block font-semibold text-ink">{b.number} · {money(b.total)}</span>
                 <span className="block text-sm text-ink-soft">{new Date(b.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })} · {b.source === 'pharmacy' ? 'Pharmacy' : 'Hospital'}{b.status === 'void' ? ' · Cancelled' : balance(b) > 0 ? ` · ${money(balance(b))} to pay` : ' · Paid'}</span>
               </span>
-              <Btn variant="default" data-testid="pt-bill-open" onClick={() => setOpen(b)}>View</Btn>
+              <span className="flex gap-2">
+                {upiId && b.status !== 'void' && balance(b) > 0 && <Btn variant="glow" data-testid="pt-bill-pay" onClick={() => setPaying(b)}>Pay {money(balance(b))} by UPI</Btn>}
+                <Btn variant="default" data-testid="pt-bill-open" onClick={() => setOpen(b)}>View</Btn>
+              </span>
             </li>
           ))}
         </ul>
       </Card>
+      {paying && upiId && (
+        <Modal onClose={() => setPaying(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="pt-pay-title" data-testid="pt-pay">
+            <h2 id="pt-pay-title" className="text-lg">Pay {money(balance(paying))} · {paying.number}</h2>
+            <p className="mt-1 text-sm text-ink-soft">To {payee}. Pays straight to the hospital by UPI.</p>
+            <a href={upiLink({ upiId, payee, amount: balance(paying), note: `Bill ${paying.number}` })} data-testid="pt-pay-app"
+              className="mt-3 flex min-h-12 w-full items-center justify-center rounded-lg bg-accent text-on-accent font-bold">Open my UPI app</a>
+            <p className="mt-3 text-center text-[13px] text-ink-soft">Or scan from another phone:</p>
+            <div className="mt-2 flex justify-center"><UpiQr upiId={upiId} payee={payee} amount={balance(paying)} note={`Bill ${paying.number}`} /></div>
+            <p className="mt-3 text-[13px] text-ink-soft">The front desk marks the bill paid when the money arrives. Keep the UPI reference number from your app until then.</p>
+            <Btn variant="ghost" className="mt-3" onClick={() => setPaying(null)}>Close</Btn>
+          </div>
+        </Modal>
+      )}
       {open && (
         <Modal onClose={() => setOpen(null)}>
           <div role="dialog" aria-modal="true" aria-labelledby="pt-bill-title" data-testid="pt-receipt">

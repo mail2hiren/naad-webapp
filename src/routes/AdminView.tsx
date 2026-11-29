@@ -4,6 +4,7 @@ import { platformCall, type DepartmentRow, type StaffWithEmail } from '../lib/pl
 import { DepartmentsManager, StaffManager } from '../components/StaffManager';
 import { subscriptionStatusLabel } from '../lib/labels';
 import Shell from '../components/Shell';
+import { UpiSetting } from '../components/admin/UpiSetting';
 import { useSection } from '../lib/nav';
 import { Card, Btn, Pill, StatTile, inputCls } from '../components/ui';
 import { useClinic } from '../context/ClinicContext';
@@ -72,7 +73,7 @@ export default function AdminView() {
       <PlanAndSeats practitionerCount={practitioners.length} />
       </>)}
 
-      {section === 'fees' && <><FeeEditor doctors={doctors} pushToast={pushToast} /><RatesSection /></>}
+      {section === 'fees' && <><UpiSetting /><FeeEditor doctors={doctors} pushToast={pushToast} /><RatesSection /></>}
       {section === 'hours' && <WorkingHoursSection />}
       {section === 'beds' && <BedsSection />}
       {section === 'reports' && <ReportsSection bills={bills} />}

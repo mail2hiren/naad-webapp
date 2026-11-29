@@ -218,6 +218,8 @@ export interface BillDraft {
   patientId: string; appointmentId: string | null; items: BillItem[]; discount: number;
   paid: number; method: PaymentMethod | null; createdBy: string | null;
   source?: 'front_desk' | 'pharmacy' | 'ward'; pharmacyOrderId?: string | null;
+  /** UPI reference (UTR) or card slip number. */
+  paymentRef?: string | null;
 }
 
 export async function createBill(orgId: string, bills: BillRow[], d: BillDraft, now: Date): Promise<{ bill: BillRow | null; error: string | null }> {
@@ -231,6 +233,7 @@ export async function createBill(orgId: string, bills: BillRow[], d: BillDraft, 
     status: billStatusFor(t.total, paid), void_reason: null, created_by: d.createdBy, created_at: now.toISOString(),
     paid_at: paid > 0 ? now.toISOString() : null,
     source: d.source ?? 'front_desk', pharmacy_order_id: d.pharmacyOrderId ?? null,
+    ...(d.paymentRef ? { payment_ref: d.paymentRef } : {}),
   };
   // Two desks billing at once can pick the same next number; the unique
   // constraint refuses the second, so try the following number.
@@ -245,10 +248,11 @@ export async function createBill(orgId: string, bills: BillRow[], d: BillDraft, 
   return { bill: null, error: 'Could not number the bill. Try again.' };
 }
 
-export async function recordPayment(bill: BillRow, amount: number, method: PaymentMethod, now: Date): Promise<string | null> {
+export async function recordPayment(bill: BillRow, amount: number, method: PaymentMethod, now: Date, paymentRef?: string | null): Promise<string | null> {
   const paid = Math.min(bill.total, Math.round((bill.paid + Math.max(0, amount)) * 100) / 100);
   return err((await supabase.from('bills').update({
     paid, payment_method: method, status: billStatusFor(bill.total, paid), paid_at: now.toISOString(),
+    ...(paymentRef ? { payment_ref: paymentRef } : {}),
   }).eq('id', bill.id)).error);
 }
 

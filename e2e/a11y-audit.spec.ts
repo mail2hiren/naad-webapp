@@ -317,3 +317,30 @@ for (const vp of [{ n: 'phone', w: 390, h: 844 }, { n: 'desktop', w: 1280, h: 80
     expect(serious.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   });
 }
+
+for (const vp of [{ n: 'phone', w: 390, h: 844 }, { n: 'desktop', w: 1280, h: 800 }]) {
+  test(`booking with the doctor's day, and UPI payment, pass the scan (${vp.n})`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.w, height: vp.h });
+    await login(page, 'receptionist', 'sunita@digiyaan.demo');
+    await expect(page).toHaveURL(/\/reception$/);
+    const nav = async (s: string) => {
+      if (vp.n === 'phone') await page.getByRole('button', { name: 'Open menu' }).click();
+      await page.getByTestId(`nav-reception-${s}`).filter({ visible: true }).click();
+    };
+    const found: Awaited<ReturnType<typeof scan>> = [];
+    await nav('patients');
+    await page.getByTestId('list-book').first().click();
+    await page.getByTestId('bk-show-day').click();
+    await expect(page.getByTestId('bk-day')).toBeVisible();
+    found.push(...await scan(page, `book-day-${vp.n}`));
+    await page.getByTestId('booking-modal').getByRole('button', { name: 'Cancel' }).click();
+    await nav('billing');
+    await page.getByTestId('bills-all').click();
+    await page.getByTestId('bill-row').filter({ hasText: 'R-01002' }).getByTestId('take-payment').click();
+    await page.getByTestId('pay-upi').check();
+    await expect(page.getByTestId('upi-qr').locator('svg')).toBeVisible();
+    found.push(...await scan(page, `upi-${vp.n}`));
+    const serious = found.filter((x) => x.impact === 'serious' || x.impact === 'critical');
+    expect(serious.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  });
+}

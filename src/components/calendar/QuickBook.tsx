@@ -5,8 +5,8 @@ import { useClinic } from '../../context/ClinicContext';
 import { PatientPicker } from '../reception/PatientPicker';
 import { useClinicians } from '../../hooks/useClinicians';
 import { useCalendarBlocks } from '../../hooks/useCalendarData';
-import { VISIT_LABEL, addDays, apptStart, at, clinicNow, dayKey, dayLabel, freeSlots, onDay, timeLabel } from '../../lib/schedule';
-import { blockAt, doctorTone, expandRepeat, nextFree, noShowRisk, visitMinutes } from '../../lib/calendar';
+import { VISIT_LABEL, addDays, apptStart, at, clinicNow, dayKey, dayLabel, freeSlots, holdsSlot, onDay, parseDay, slotsFor, timeLabel } from '../../lib/schedule';
+import { blockAt, doctorTone, expandRepeat, nextFree, noShowRisk, visitMinutes, weekDays } from '../../lib/calendar';
 import { addToWaitlist, bookAppointment, bookSeries, bookingProblem, newId } from '../../lib/frontDesk';
 import type { PatientRow, VisitType, WaitlistRow } from '../../types/db';
 import { shortTime } from './shared';
@@ -16,8 +16,12 @@ export interface BookingInit { practitionerId?: string; day: string; start?: Dat
 const LENGTHS = [10, 15, 20, 30, 45, 60];
 
 /** Book an appointment: patient, doctor, a free time (or the next free across doctors), repeat courses, overbooking, waitlist. */
-export function QuickBook({ init, onClose, onBooked }: { init: BookingInit; onClose: () => void; onBooked: (day: string, appointmentId?: string) => void }) {
-  const { orgId, appointments, pushToast, logAudit } = useClinic();
+export function QuickBook({ init, onClose, onBooked, onPickOnCalendar }: {
+  init: BookingInit; onClose: () => void; onBooked: (day: string, appointmentId?: string) => void;
+  /** Leave this window and choose the time on the full calendar, for this patient. */
+  onPickOnCalendar?: (p: PatientRow | null) => void;
+}) {
+  const { orgId, appointments, patients: patientsAll, pushToast, logAudit } = useClinic();
   const { practitioner: me } = useAuth();
   const clinicians = useClinicians();
   const { blocks } = useCalendarBlocks(orgId);
@@ -84,6 +88,32 @@ export function QuickBook({ init, onClose, onBooked }: { init: BookingInit; onCl
     onBooked(day, repeat ? undefined : apptId);
   }
 
+  const [show, setShow] = useState<'free' | 'day'>('free');
+  // The doctor's week (free times per day) and the chosen day slot by slot.
+  const week = useMemo(() => {
+    if (!doc) return [];
+    const monday = weekDays(day)[0];
+    return Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((d) => {
+      const slots = slotsFor(doc, d);
+      const f = freeSlots(doc, d, appointments, now).filter((sl) => !blockAt(blocks, doc.id, sl.start, sl.minutes)).length;
+      return { day: d, label: parseDay(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' }), free: f, off: slots.length === 0, past: d < dayKey(now) };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, day, appointments, blocks]);
+  const daySheet = useMemo(() => {
+    if (!doc) return [];
+    return slotsFor(doc, day).map((sl) => {
+      const taken = appointments.filter((a) => a.practitioner_id === doc.id && holdsSlot(a.status) && apptStart(a)
+        && apptStart(a)!.getTime() < sl.start.getTime() + sl.minutes * 60_000 && apptStart(a)!.getTime() + a.duration_minutes * 60_000 > sl.start.getTime());
+      const blk = blockAt(blocks, doc.id, sl.start, sl.minutes);
+      const name = (pid: string) => patientsAll.find((p) => p.id === pid)?.name ?? 'Patient';
+      if (blk) return { start: sl.start, kind: 'blocked' as const, text: `Not available: ${blk.reason ?? blk.kind}` };
+      if (taken.length) return { start: sl.start, kind: 'booked' as const, text: `Booked: ${taken.map((a) => name(a.patient_id)).join(', ')}` };
+      if (sl.start.getTime() <= now.getTime()) return { start: sl.start, kind: 'past' as const, text: 'Gone' };
+      return { start: sl.start, kind: 'free' as const, text: 'Free' };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, day, appointments, blocks, patientsAll]);
   const morning = free.filter((s) => s.start.getHours() < 14);
   const evening = free.filter((s) => s.start.getHours() >= 14);
   const chip = (s: { start: Date }) => {
@@ -124,17 +154,62 @@ export function QuickBook({ init, onClose, onBooked }: { init: BookingInit; onCl
         </div>
 
         <div className="mt-3">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-ink-soft">{free.length ? `${free.length} free on ${new Date(at(day, '12:00')).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}` : 'No free time on this day'}</span>
-            <span className="flex gap-1">
-              <Btn variant="ghost" className="!min-h-9" aria-label="Previous day" onClick={() => { setDay(addDays(day, -1)); setTime(''); }}>‹</Btn>
-              <Btn variant="ghost" className="!min-h-9" aria-label="Next day" onClick={() => { setDay(addDays(day, 1)); setTime(''); }}>›</Btn>
+          {/* The doctor's week: free times per day; tap a day to see it. */}
+          <div className="flex items-center gap-1" data-testid="bk-week">
+            <Btn variant="ghost" className="!min-h-9 !px-2" aria-label="Previous week" onClick={() => { setDay(addDays(day, -7)); setTime(''); }}>‹</Btn>
+            <div className="grid flex-1 grid-cols-7 gap-1">
+              {week.map((w) => (
+                <button key={w.day} type="button" data-testid="bk-week-day" aria-pressed={w.day === day} onClick={() => { setDay(w.day); setTime(''); }}
+                  className={`rounded-lg border py-1 text-center ${w.day === day ? 'border-accent bg-accent text-on-accent' : 'border-line hover:bg-hover'} ${w.past ? 'opacity-60' : ''}`}>
+                  <span className="block text-[12px] font-semibold">{w.label}</span>
+                  <span className={`block text-[12px] ${w.day === day ? '' : w.free ? 'text-ok font-semibold' : 'text-ink-faint'}`}>{w.off ? 'Off' : w.past ? '–' : `${w.free} free`}</span>
+                </button>
+              ))}
+            </div>
+            <Btn variant="ghost" className="!min-h-9 !px-2" aria-label="Next week" onClick={() => { setDay(addDays(day, 7)); setTime(''); }}>›</Btn>
+          </div>
+
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <span className="text-[13px] font-semibold text-ink-soft">{doc?.name ?? 'Doctor'} · {new Date(at(day, '12:00')).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })} · {free.length} free</span>
+            <span className="inline-flex rounded-lg border border-line-strong p-0.5" role="group" aria-label="Show">
+              {(['free', 'day'] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={show === m} data-testid={`bk-show-${m}`} onClick={() => setShow(m)}
+                  className={`min-h-9 rounded-md px-2.5 text-[12px] font-semibold ${show === m ? 'bg-accent text-on-accent' : 'text-ink-soft hover:bg-hover'}`}>{m === 'free' ? 'Free times' : "Doctor's day"}</button>
+              ))}
             </span>
           </div>
-          <div role="radiogroup" aria-label="Free times" data-testid="bk-time" className="mt-1 max-h-44 overflow-y-auto space-y-1.5">
-            {morning.length > 0 && <div className="flex flex-wrap gap-1.5"><span className="w-full text-[12px] text-ink-faint">Morning</span>{morning.map(chip)}</div>}
-            {evening.length > 0 && <div className="flex flex-wrap gap-1.5"><span className="w-full text-[12px] text-ink-faint">Evening</span>{evening.map(chip)}</div>}
-          </div>
+
+          {show === 'free' ? (
+            <div role="radiogroup" aria-label="Free times" data-testid="bk-time" className="mt-1 max-h-44 overflow-y-auto space-y-1.5">
+              {morning.length > 0 && <div className="flex flex-wrap gap-1.5"><span className="w-full text-[12px] text-ink-faint">Morning</span>{morning.map(chip)}</div>}
+              {evening.length > 0 && <div className="flex flex-wrap gap-1.5"><span className="w-full text-[12px] text-ink-faint">Evening</span>{evening.map(chip)}</div>}
+              {free.length === 0 && <p className="text-[13px] text-ink-soft">No free time on this day.</p>}
+            </div>
+          ) : (
+            <ul className="mt-1 max-h-60 overflow-y-auto rounded-lg border border-line divide-y divide-line" data-testid="bk-day" aria-label={`${doc?.name ?? 'Doctor'}'s day`}>
+              {daySheet.length === 0 && <li className="p-2 text-[13px] text-ink-soft">{doc?.name ?? 'The doctor'} does not work on this day.</li>}
+              {daySheet.map((r) => {
+                const v = `${String(r.start.getHours()).padStart(2, '0')}:${String(r.start.getMinutes()).padStart(2, '0')}`;
+                if (r.kind === 'free') {
+                  return (
+                    <li key={v}>
+                      <button type="button" data-testid="bk-day-free" onClick={() => setTime(v)} aria-pressed={time === v}
+                        className={`flex w-full min-h-10 items-center gap-3 px-2 text-left text-[13px] ${time === v ? 'bg-accent text-on-accent' : 'hover:bg-hover'}`}>
+                        <span className="w-14 font-semibold">{shortTime(r.start)}</span><span className={time === v ? '' : 'text-ok font-semibold'}>Free, tap to choose</span>
+                      </button>
+                    </li>
+                  );
+                }
+                return (
+                  <li key={v + r.kind} className="flex min-h-10 items-center gap-3 px-2 text-[13px] text-ink-soft" style={r.kind === 'blocked' ? undefined : { background: 'var(--off-hours)' }}>
+                    <span className={`w-14 font-semibold ${r.kind === 'past' ? 'text-ink-faint' : 'text-ink'}`}>{shortTime(r.start)}</span>
+                    <span className={r.kind === 'blocked' ? 'cal-hatch rounded px-1' : ''}>{r.text}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {onPickOnCalendar && <button type="button" className="mt-1 min-h-9 text-[13px] font-semibold text-accent-ink hover:underline" data-testid="bk-on-calendar" onClick={() => onPickOnCalendar(patient)}>Or pick a time on the full calendar →</button>}
           {free.length === 0 && suggestions.length > 0 && (
             <div className="mt-2" data-testid="bk-suggest">
               <span className="text-[12px] font-semibold text-ink-soft">Next available</span>

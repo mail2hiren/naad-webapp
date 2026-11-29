@@ -111,6 +111,7 @@ export function PatientsSection({
                   </span>
                 </button>
                 {a?.status === 'scheduled' && <Btn variant="glow" data-testid="list-check-in" disabled={busy === a.id} onClick={() => doCheckIn(p, a)}>Check in</Btn>}
+                <Btn variant="default" data-testid="list-book" onClick={() => onBook(p)}>Book</Btn>
                 {a?.status === 'requested' && <span className="text-[12px] font-semibold text-gate px-2">To confirm in the calendar</span>}
               </li>
             );

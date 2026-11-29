@@ -32,7 +32,11 @@ export function CalendarPage({ bills, onBill }: { bills: BillRow[]; onBill: (a: 
   const { blocks } = useCalendarBlocks(orgId);
   const { waitlist } = useWaitlist(orgId);
   const orgName = useOrgName(orgId);
-  const [, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  // Booking for a patient chosen elsewhere (Patients, booking window): any free time books for them.
+  const bookForId = params.get('bookFor');
+  const bookForPatient = bookForId ? patients.find((p) => p.id === bookForId) ?? null : null;
+  const clearBookFor = () => { const n = new URLSearchParams(params); n.delete('bookFor'); setParams(n, { replace: true }); };
   const [view, setViewRaw] = useState<CalView>(() => remember<CalView>('view', 'day'));
   const [day, setDay] = useState(clinicToday());
   const [picked, setPicked] = useState<string[] | null>(() => remember<string[] | null>('doctors', null));
@@ -257,6 +261,12 @@ export function CalendarPage({ bills, onBill }: { bills: BillRow[]; onBill: (a: 
           )}
         </div>
 
+        {bookForPatient && (
+          <div className="rounded-2xl border-2 border-accent bg-accent-soft p-3 flex flex-wrap items-center justify-between gap-2" data-testid="book-for-banner" role="status">
+            <span className="text-sm text-ink"><span className="font-semibold">Booking for {bookForPatient.name}</span> · tap a free time on any doctor's column.</span>
+            <Btn variant="ghost" onClick={clearBookFor}>Cancel</Btn>
+          </div>
+        )}
         {side && !large && <div className="rounded-2xl bg-surface shadow-[var(--card-shadow)] p-3" data-testid="cal-side-mobile">{sidebar}</div>}
 
         {view !== 'month' && (
@@ -274,8 +284,8 @@ export function CalendarPage({ bills, onBill }: { bills: BillRow[]; onBill: (a: 
         {view === 'month'
           ? <MonthGrid day={day} doctors={shown} appts={appointments.filter(visible)} blocks={blocks} patients={patientMap} toneOf={toneOf} onPick={(d) => { setDay(d); setView('day'); }} />
           : <TimeGrid columns={columns} range={range} now={now} blocks={blocks} patients={patientMap} bills={bills} toneOf={toneOf} riskOf={riskOf} allAppts={appointments}
-            onFree={(doctor, start) => setBooking({ practitionerId: doctor.id, day: dayKey(start), start })}
-            onEmpty={(d, start, doctor) => setBooking({ practitionerId: doctor?.id ?? shown[0]?.id, day: d, start: start.getTime() > now.getTime() ? start : undefined })}
+            onFree={(doctor, start) => setBooking({ practitionerId: doctor.id, day: dayKey(start), start, patient: bookForPatient })}
+            onEmpty={(d, start, doctor) => setBooking({ practitionerId: doctor?.id ?? shown[0]?.id, day: d, start: start.getTime() > now.getTime() ? start : undefined, patient: bookForPatient })}
             onOpen={setOpenId} onMove={move} />}
 
         {showFlow && !flowBeside && <FlowPanel doctors={shown} appts={appointments} patients={patientMap} bills={bills} now={now} toneOf={toneOf} onOpen={setOpenId} onAction={act} busyId={busyId} />}
@@ -289,7 +299,7 @@ export function CalendarPage({ bills, onBill }: { bills: BillRow[]; onBill: (a: 
         onClose={() => setOpenId(null)} onAction={act} onOpenPatient={openPatient}
         onBookFor={(p: PatientRow | null, doctorId?: string) => { setOpenId(null); setBooking({ practitionerId: doctorId, day, patient: p }); }} />}
       {booking && <QuickBook init={booking} onClose={() => { setBooking(null); setFromWaitlist(null); }}
-        onBooked={async (d) => { if (fromWaitlist) await closeWaitlist(fromWaitlist, 'booked'); setFromWaitlist(null); setDay(d); setBooking(null); }} />}
+        onBooked={async (d) => { if (fromWaitlist) await closeWaitlist(fromWaitlist, 'booked'); setFromWaitlist(null); setDay(d); setBooking(null); if (bookForId) clearBookFor(); }} />}
       {blocking && <BlockTimeModal day={day} doctorId={shown.length === 1 ? shown[0].id : undefined} blocks={blocks} appts={appointments} onClose={() => setBlocking(false)} />}
       {sheet && <DaySheet day={day} doctors={shown} appts={appointments} patients={patientMap} orgName={orgName} onClose={() => setSheet(false)} />}
       {waitOpen && <WaitlistModal waitlist={waitlist} patients={patientMap} onBook={bookFromWaitlist} onClose={() => setWaitOpen(false)} />}
