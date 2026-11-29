@@ -16,11 +16,10 @@ Ambient-first, Phase A part 1 (`docs/specs/ambient-first.md`). Live use also nee
 - **Does not match the record:** for example a new allergy, "no allergies" when the record lists one, or a medicine the patient says they stopped.
 - Edge function `ambient-facts` (consent first; same hospital, role and monthly-budget checks as recording; Claude Opus 5.5 with a strict tool and a safety fallback; patient words never logged; nothing returned unless it was saved). Shared rules in `supabase/functions/ambient-facts/facts.ts`.
 - **Benchmark** of 12 synthetic consultations (Hinglish, Marathi-English, English; orthopaedics, general practice, paediatrics, obstetrics, physiotherapy, reception) with a scorer (`bench/`): recall, missed critical facts, unsupported facts and rule breaks. A live run needs the Anthropic key (`node --experimental-strip-types bench/run.ts`).
+- The demo runs the real `ambient-facts` handler on a recorded Hinglish knee consultation, with one invented fact to show the check working.
+
 ### Changed
 - Migration `20261129151013_ambient_fact_store` (0025), applied with the owner's go: tables `ambient_sessions`, `ambient_turns`, `ambient_facts` (facts with evidence and the review trail) and `ai_actions` (drafts for approval). Staff of the hospital read; only the facts engine creates rows; a review can change the review fields only, never the quote or its source (trigger `ambient_facts_review_only`); patients see none of it. Live updates on sessions, facts and drafts.
-
-### Added (continued)
-- The demo runs the real `ambient-facts` handler on a recorded Hinglish knee consultation, with one invented fact to show the check working.
 
 ## [0.13.1] - 2026-11-29
 
