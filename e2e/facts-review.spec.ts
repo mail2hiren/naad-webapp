@@ -32,7 +32,7 @@ test('facts come with evidence; an invented one is set aside; accepted facts go 
 
   const allergy = tray.getByTestId('fact-row').filter({ hasText: 'Allergy: penicillin' });
   await allergy.getByRole('button', { name: 'Evidence' }).click();
-  await expect(allergy).toContainText('Patient said (turn 8)');
+  await expect(allergy).toContainText('Patient said (turn 12)');
   await expect(allergy.locator('mark')).toHaveText('penicillin se pura sharir pe rash aa gaya tha');
 
   const swelling = tray.getByTestId('fact-row').filter({ hasText: 'Mild swelling' });

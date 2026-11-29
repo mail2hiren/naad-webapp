@@ -67,6 +67,8 @@ export function useRealAmbientCapture(opts: {
   encounterId?: string | null;
   /** Physio sessions: the therapy plan this recording belongs to. */
   planId?: string | null;
+  /** Live listening shares this microphone (iPhones cut a stream when the mic is opened twice). */
+  onStream?: (stream: MediaStream | null) => void;
 }) {
   const [status, setStatus] = useState<CaptureStatus>('idle');
   const [error, setError] = useState<CaptureError | null>(null);
@@ -81,6 +83,7 @@ export function useRealAmbientCapture(opts: {
   const stopResolveRef = useRef<((blob: Blob) => void) | null>(null);
 
   function teardownStream() {
+    if (streamRef.current) optsRef.current.onStream?.(null);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     mediaRecorderRef.current = null;
@@ -163,6 +166,7 @@ export function useRealAmbientCapture(opts: {
       mediaRecorderRef.current = mr;
       mr.start();
       setStatus('recording');
+      optsRef.current.onStream?.(stream);
     } catch {
       setError({ kind: 'unknown', message: 'Couldn\'t access the microphone -- please allow mic access, or type the note instead.' });
       setStatus('error');

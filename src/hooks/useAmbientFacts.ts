@@ -3,7 +3,7 @@
 // clinician's review of each one (ambient_facts, migration 0025).
 // Fails soft: if the engine is not available, the note works as before.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { parseTranscript, type FactType, type Speaker, type Turn } from '../../supabase/functions/ambient-facts/facts.ts';
 
@@ -52,9 +52,10 @@ export function useAmbientFacts(patientId: string | null, reviewerName: string) 
   const [facts, setFacts] = useState<FactRow[]>([]);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [message, setMessage] = useState('');
+  const turnsRef = useRef<Turn[]>([]);
 
   // A new chart starts with an empty tray.
-  useEffect(() => { setStatus('idle'); setFacts([]); setTurns([]); setMessage(''); }, [patientId]);
+  useEffect(() => { setStatus('idle'); setFacts([]); setTurns([]); setMessage(''); turnsRef.current = []; }, [patientId]);
 
   const extract = useCallback(async (body: {
     stage: 'consult' | 'physio' | 'reception';
@@ -76,8 +77,12 @@ export function useAmbientFacts(patientId: string | null, reviewerName: string) 
       setMessage(error?.message ?? '');
       return;
     }
-    setTurns(data.turns as Turn[]);
-    setFacts(data.facts as FactRow[]);
+    // A continued recording adds to the list; its turn numbers follow the earlier part.
+    const offset = turnsRef.current.length;
+    const newTurns = data.turns as Turn[];
+    turnsRef.current = [...turnsRef.current, ...newTurns];
+    setTurns(turnsRef.current);
+    setFacts((prev) => [...prev, ...(data.facts as FactRow[]).map((f) => ({ ...f, turn_idx: f.turn_idx + offset }))]);
     setStatus('ready');
   }, []);
 
