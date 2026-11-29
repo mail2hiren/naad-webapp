@@ -30,6 +30,7 @@ Naad project (`qerqzzqmpeqeknbnvyec`) → verified live → the file is moved in
 | 0022 | (reserved: daily demo refresh, separate session) | Not written yet |
 | 0023 | UPI payments: hospital UPI ID, payment reference, admin setter | Applied 2026-11-29 as `20261129052625` |
 | 0024 | Remove the four "ZZ Smoke Test" patients from org1 (data only) | Applied 2026-11-29 as `20261129090658` |
+| 0025 | Ambient fact store: sessions, turns, facts with evidence, AI drafts (Phase A) | Proposed, awaiting go |
 
 They are kept outside `supabase/migrations/` on purpose, so no tool
 (`supabase db push`, a Supabase GitHub integration) can apply them by accident.

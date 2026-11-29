@@ -1,0 +1,122 @@
+{
+ "id": "gp-chestpain-hinglish",
+ "title": "Chest pain red flag",
+ "language": "hinglish",
+ "specialty": "general medicine",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "Batayiye kya hua?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Aaj subah se seene mein bhaari pan hai, baayein haath mein ja raha hai, paseena bhi aaya."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Pehle kabhi hua? Sugar BP smoking?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Pehle nahi hua. Sugar hai, roz das cigarette peeta hoon."
+  },
+  {
+   "speaker": "clinician",
+   "text": "BP 160 by 100, pulse 104. Turant ECG kijiye aur troponin bhejiye."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Aspirin 325 abhi chaba ke lijiye. Aapko emergency mein admit karna padega."
+  }
+ ],
+ "expected": [
+  {
+   "type": "complaint",
+   "keywords": [
+    "chest"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "red_flag",
+   "keywords": [
+    "arm",
+    "sweat",
+    "chest"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "history",
+   "keywords": [
+    "diabetes",
+    "sugar"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "social_history",
+   "keywords": [
+    "smok",
+    "cigarette"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "vital",
+   "keywords": [
+    "bp",
+    "160"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "vital",
+   "keywords": [
+    "pulse",
+    "104"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "ecg"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "troponin"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "prescription",
+   "keywords": [
+    "aspirin"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "admit",
+    "emergency"
+   ],
+   "negated": false,
+   "critical": true
+  }
+ ]
+}

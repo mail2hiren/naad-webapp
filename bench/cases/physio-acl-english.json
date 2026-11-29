@@ -1,0 +1,117 @@
+{
+ "id": "physio-acl-english",
+ "title": "ACL rehab week 6",
+ "language": "english",
+ "specialty": "physiotherapy",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "How's the knee this week, any swelling after exercise?"
+  },
+  {
+   "speaker": "patient",
+   "text": "A little swelling after the stairs, settles with ice. Pain about 3."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Any giving way or locking?"
+  },
+  {
+   "speaker": "patient",
+   "text": "No giving way, no locking."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Knee flexion is 120 degrees, extension full. Quads lag gone. Single leg stance 30 seconds."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Add step-ups and mini squats, 3 sets of 12. Keep cycling 15 minutes. No running yet."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Next session Thursday. We'll repeat the KOOS questionnaire then."
+  }
+ ],
+ "expected": [
+  {
+   "type": "symptom",
+   "keywords": [
+    "swelling"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "pain",
+    "3"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "giving way",
+    "instability"
+   ],
+   "negated": true,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "locking"
+   ],
+   "negated": true,
+   "critical": false
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "flexion",
+    "120"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "single leg",
+    "balance"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "advice",
+   "keywords": [
+    "step-up",
+    "step up",
+    "squat"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "advice",
+   "keywords": [
+    "running"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "follow_up",
+   "keywords": [
+    "thursday"
+   ],
+   "negated": false,
+   "critical": true
+  }
+ ]
+}

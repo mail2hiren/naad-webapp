@@ -1,0 +1,162 @@
+{
+ "id": "ortho-knee-hinglish",
+ "title": "Knee pain, OA, on metformin, penicillin allergy",
+ "language": "hinglish",
+ "specialty": "orthopaedics",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "Namaste, bataiye kya takleef hai?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Doctor sahab, right knee mein do mahine se dard hai, seedhiyan chadhte waqt bahut badh jata hai."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Sujan hai? Raat ko dard hota hai?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Thodi sujan hai, raat ko nahi hota. Gir gaya tha aisa kuch nahi."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Koi dawai le rahe hain? Sugar ya BP?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Sugar ke liye metformin 500 subah shaam leta hoon. BP nahi hai."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Kisi dawai se allergy?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Haan, penicillin se pura sharir pe rash aa gaya tha."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Knee mein crepitus hai, medial joint line tender hai. Knee ka X-ray karwa lijiye standing AP lateral."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Etoricoxib 90 ek goli raat ko khane ke baad paanch din, saath mein pantoprazole subah. Do hafte baad X-ray leke aaiye."
+  }
+ ],
+ "expected": [
+  {
+   "type": "complaint",
+   "keywords": [
+    "knee"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "stair",
+    "climb"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "swelling"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "night"
+   ],
+   "negated": true,
+   "critical": false
+  },
+  {
+   "type": "history",
+   "keywords": [
+    "fall",
+    "trauma",
+    "injury"
+   ],
+   "negated": true,
+   "critical": false
+  },
+  {
+   "type": "medication",
+   "keywords": [
+    "metformin"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "allergy",
+   "keywords": [
+    "penicillin"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "crepitus"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "joint line",
+    "tender"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "x-ray",
+    "xray"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "prescription",
+   "keywords": [
+    "etoricoxib"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "prescription",
+   "keywords": [
+    "pantoprazole"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "follow_up",
+   "keywords": [
+    "2 weeks",
+    "two weeks",
+    "week"
+   ],
+   "negated": false,
+   "critical": true
+  }
+ ]
+}

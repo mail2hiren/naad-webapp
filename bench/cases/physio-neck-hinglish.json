@@ -1,0 +1,120 @@
+{
+ "id": "physio-neck-hinglish",
+ "title": "Neck pain with arm tingling",
+ "language": "hinglish",
+ "specialty": "physiotherapy",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "Gardan ka dard kaisa hai?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Gardan mein dard hai aur right haath mein jhunjhuni aati hai, ungliyon tak."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Haath mein kamzori? Cheezein girti hain?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Kamzori nahi, cheezein nahi girti."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Computer pe kitne ghante?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Din mein das ghante laptop pe."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Cervical rotation right 50 degrees, Spurling test positive right side."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Chin tucks das baar har ghante, laptop aankhon ki seedh mein rakhiye. Agar haath kamzor lage to turant batayiye."
+  }
+ ],
+ "expected": [
+  {
+   "type": "complaint",
+   "keywords": [
+    "neck"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "tingling",
+    "arm",
+    "hand"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "weakness"
+   ],
+   "negated": true,
+   "critical": true
+  },
+  {
+   "type": "social_history",
+   "keywords": [
+    "laptop",
+    "computer",
+    "hours"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "rotation"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "spurling"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "advice",
+   "keywords": [
+    "chin tuck"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "advice",
+   "keywords": [
+    "laptop",
+    "eye level"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "red_flag",
+   "keywords": [
+    "weak"
+   ],
+   "negated": false,
+   "critical": false
+  }
+ ]
+}

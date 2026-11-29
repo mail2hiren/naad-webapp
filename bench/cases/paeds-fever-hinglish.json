@@ -1,0 +1,183 @@
+{
+ "id": "paeds-fever-hinglish",
+ "title": "Child with fever, mother speaking",
+ "language": "hinglish",
+ "specialty": "paediatrics",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "Baby ko kya hua hai?"
+  },
+  {
+   "speaker": "attendant",
+   "text": "Do din se bukhar hai, 103 tak gaya, dudh kam pi raha hai."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Ulti ya dast? Peshab kitni baar?"
+  },
+  {
+   "speaker": "attendant",
+   "text": "Ek baar ulti hui, dast nahi. Peshab aaj sirf do baar."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Daure pade? Bahut sust hai?"
+  },
+  {
+   "speaker": "attendant",
+   "text": "Daure nahi pade, par aaj zyada so raha hai."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Weight 9 kilo, temperature 102, heart rate 150. Kaan laal hai."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Paracetamol syrup 135 mg chhe ghante mein zarurat ho to. ORS dete rahiye."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Agar peshab band ho jaye ya bilkul na uthe to turant emergency aaiye. Kal phir dikhaiye."
+  }
+ ],
+ "expected": [
+  {
+   "type": "complaint",
+   "keywords": [
+    "fever"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "feeding",
+    "milk",
+    "drinking"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "vomit"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "diarrhoea",
+    "diarrhea",
+    "loose"
+   ],
+   "negated": true,
+   "critical": false
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "urine",
+    "urination"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "red_flag",
+   "keywords": [
+    "seizure",
+    "convulsion",
+    "fit"
+   ],
+   "negated": true,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "sleep",
+    "drowsy",
+    "lethargic"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "vital",
+   "keywords": [
+    "weight",
+    "9"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "vital",
+   "keywords": [
+    "temperature",
+    "102"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "vital",
+   "keywords": [
+    "heart rate",
+    "150"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "ear"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "prescription",
+   "keywords": [
+    "paracetamol"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "advice",
+   "keywords": [
+    "ors",
+    "rehydration"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "red_flag",
+   "keywords": [
+    "urine",
+    "not waking",
+    "unresponsive",
+    "emergency"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "follow_up",
+   "keywords": [
+    "tomorrow"
+   ],
+   "negated": false,
+   "critical": true
+  }
+ ]
+}
