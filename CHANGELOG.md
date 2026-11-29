@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+### Changed
+- Data change `20261129090658_remove_smoke_test_patients` (0024), applied with the owner's go: the four "ZZ Smoke Test" patients (and their two test transcripts) left in the demo hospital by an earlier smoke test are removed.
+
+### Added
+- `docs/specs/roadmap-final-product.md`: what "complete" means for every other role (doctor, physiotherapist, pharmacy, ward and nursing, lab, admin and owner, patient app, platform) and the order to build them.
+
 ## [0.12.1] - 2026-11-29
 
 ### Fixed
