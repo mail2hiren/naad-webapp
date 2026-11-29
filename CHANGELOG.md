@@ -7,7 +7,7 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [0.14.0] - 2026-11-29
 
-Ambient-first, Phase A part 1 (`docs/specs/ambient-first.md`). Live use also needs the `ambient-facts` function deployed (owner's go); until then the live site behaves exactly as before.
+Ambient-first, Phase A part 1 (`docs/specs/ambient-first.md`). The `ambient-facts` function was deployed on 2026-11-29 with the owner's go (version 1, sign-in required); the tray appears on the live site once this release is merged.
 
 ### Added
 - **What was said** (review tray) in the doctor's and physiotherapist's consult: after recording, every fact heard (complaint, symptoms, medicines, allergies, history, vitals, the examination the doctor said aloud, orders, prescriptions said, advice, follow-up, danger signs) is listed with its **evidence**: who said it, which turn, and the exact words, highlighted. Accept, edit or reject each; **Add to note** copies only accepted facts into History, Examination and Plan.
