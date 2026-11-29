@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { channelName } from '../lib/realtime';
 import type {
   AppointmentRow, BillRow, DocumentRow, EncounterRow, LabOrderRow, PatientRow, PharmacyOrderRow, PhysioPlanRow,
   PractitionerRow, PrescriptionRow, TherapySessionRow, VitalsRow,
@@ -64,7 +65,7 @@ export function usePatientData(patient: PatientRow | null) {
 
   useEffect(() => {
     if (!patient) return;
-    const channels = LIVE.map((key) => supabase.channel(`pt-${TABLE[key]}`).on('postgres_changes', { event: '*', schema: 'public', table: TABLE[key] },
+    const channels = LIVE.map((key) => supabase.channel(channelName(`pt-${TABLE[key]}`)).on('postgres_changes', { event: '*', schema: 'public', table: TABLE[key] },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (payload: any) => {
         const row = payload.new as { id: string; patient_id?: string };

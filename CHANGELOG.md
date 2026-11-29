@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-11-29
+
+### Fixed
+- **The doctor's chart went blank on the "Diagnosis & orders" tab** on the live site: two parts of the screen watched the same table on one live-update channel, which the database client refuses. Every live listener now gets its own channel (`src/lib/realtime.ts`). The same fault could also hit the calendar while its booking window was open.
+- The demo backend now behaves like the real one here (reusing a subscribed channel throws), so the tests catch this class of fault.
+
 ## [0.13.0] - 2026-11-29
 
 Doctor module, part 1 (`docs/specs/roadmap-final-product.md` §1). No database change.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { channelName } from '../lib/realtime';
 import type { ExerciseRow, PhysioPlanRow, TherapySessionRow } from '../types/db';
 
 /** Therapy plans, session records and the exercise library for one hospital,
@@ -34,9 +35,9 @@ export function usePhysio(orgId: string) {
       });
     };
     const channels = [
-      supabase.channel('rt-physiotherapy_plans').on('postgres_changes', { event: '*', schema: 'public', table: 'physiotherapy_plans' }, upsert(setPlans)).subscribe(),
-      supabase.channel('rt-therapy_sessions').on('postgres_changes', { event: '*', schema: 'public', table: 'therapy_sessions' }, upsert(setSessions)).subscribe(),
-      supabase.channel('rt-exercise_library').on('postgres_changes', { event: '*', schema: 'public', table: 'exercise_library' }, upsert(setExercises)).subscribe(),
+      supabase.channel(channelName('rt-physiotherapy_plans')).on('postgres_changes', { event: '*', schema: 'public', table: 'physiotherapy_plans' }, upsert(setPlans)).subscribe(),
+      supabase.channel(channelName('rt-therapy_sessions')).on('postgres_changes', { event: '*', schema: 'public', table: 'therapy_sessions' }, upsert(setSessions)).subscribe(),
+      supabase.channel(channelName('rt-exercise_library')).on('postgres_changes', { event: '*', schema: 'public', table: 'exercise_library' }, upsert(setExercises)).subscribe(),
     ];
     return () => { channels.forEach((ch) => supabase.removeChannel(ch)); };
   }, []);
