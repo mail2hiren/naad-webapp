@@ -104,7 +104,7 @@ const TABLES: Record<string, Row[]> = {
   stock_batches: pharmacySeed.batches as unknown as Row[],
   vitals: [...pharmacySeed.vitals, ...historySeed.historyVitals] as unknown as Row[],
   lab_orders: [...patientSeed.labOrders, ...historySeed.historyLabs] as unknown as Row[],
-  documents: [...seed.documents, ...patientSeed.documents] as unknown as Row[],
+  documents: [...seed.documents, ...patientSeed.documents, ...historySeed.historyDocs] as unknown as Row[],
   notifications: seed.notifications as unknown as Row[],
   audit_events: seed.auditEvents as unknown as Row[],
 };
@@ -455,7 +455,24 @@ export function createMockSupabaseClient() {
     if (body?.action === 'done') return { data: { logged: false }, error: null };
     return { data: null, error: { message: 'mock: no live stream', context: { status: 404 } } };
   }
+  // Files: kept in memory for the session (the real store is the private
+  // 'patient-documents' bucket). Opening returns a local link to the file.
+  const files = new Map<string, Blob>();
+  const storage = {
+    from: (_bucket: string) => ({
+      upload: async (path: string, file: Blob) => {
+        if (files.has(path)) return { data: null, error: { message: 'The resource already exists' } };
+        files.set(path, file);
+        return { data: { path }, error: null };
+      },
+      createSignedUrl: async (path: string) => {
+        const f = files.get(path);
+        return f ? { data: { signedUrl: URL.createObjectURL(f) }, error: null } : { data: null, error: { message: 'Object not found' } };
+      },
+    }),
+  };
   return {
+    storage,
     from: (table: string) => new MockBuilder(table),
     channel: (name: string) => {
       const existing = openChannels.get(name);

@@ -376,6 +376,15 @@ export interface DocumentRow {
   size_bytes: number | null;
   uploaded_by: string | null;
   uploaded_at: string;
+  /** Who sent it: staff, or the patient from the app (migration 0027). */
+  source: 'staff' | 'patient';
+  /** "new" waits in the desk's From patients inbox until filed. */
+  status: 'new' | 'filed';
+  /** Staff documents are staff-only until someone shares them. */
+  visible_to_patient: boolean;
+  note: string | null;
+  shared_by: string | null;
+  shared_at: string | null;
 }
 
 export type TranscriptStage = 'reception' | 'consult' | 'physio';

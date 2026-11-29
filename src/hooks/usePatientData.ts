@@ -26,12 +26,12 @@ const empty: PatientData = {
   plans: [], sessions: [], vitals: [], doctors: [], hospital: null,
 };
 
-const LIVE: (keyof PatientData)[] = ['appointments', 'pharmacyOrders', 'bills', 'prescriptions'];
-const TABLE: Record<string, string> = { appointments: 'appointments', pharmacyOrders: 'pharmacy_orders', bills: 'bills', prescriptions: 'prescriptions' };
+const LIVE: (keyof PatientData)[] = ['appointments', 'pharmacyOrders', 'bills', 'prescriptions', 'documents'];
+const TABLE: Record<string, string> = { appointments: 'appointments', pharmacyOrders: 'pharmacy_orders', bills: 'bills', prescriptions: 'prescriptions', documents: 'documents' };
 
 /** Everything the patient app shows, for the signed-in patient only (the
  * database's row-level security also limits every read to their own rows).
- * Appointments, medicines and bills stay live. */
+ * Appointments, medicines, bills and documents stay live. */
 export function usePatientData(patient: PatientRow | null) {
   const [data, setData] = useState<PatientData>(empty);
   const [loading, setLoading] = useState(false);

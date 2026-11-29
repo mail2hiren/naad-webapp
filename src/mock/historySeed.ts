@@ -5,7 +5,7 @@
 // to show. Fictional. Dates are before the frozen demo day (2026-08-29) and
 // shift with the other demo data.
 
-import type { EncounterRow, LabOrderRow, PrescriptionItem, PrescriptionRow, VitalsRow } from '../types/db';
+import type { DocumentRow, EncounterRow, LabOrderRow, PrescriptionItem, PrescriptionRow, VitalsRow } from '../types/db';
 const ORG_ID = 'org1'; // same as seed.ts (kept local so the rules' tests can load this file)
 
 const P = 'p-meera';
@@ -83,4 +83,16 @@ export const historyVitals: VitalsRow[] = [
   { id: 'vt-meera-h1', org_id: ORG_ID, patient_id: P, taken_at: V1, bp_systolic: 158, bp_diastolic: 96, pulse: 88, temp_c: null, spo2: 98, resp_rate: null, pain: 7, note: 'Clinic', recorded_by: 'Front desk' },
   { id: 'vt-meera-h2', org_id: ORG_ID, patient_id: P, taken_at: V2, bp_systolic: 150, bp_diastolic: 94, pulse: 84, temp_c: null, spo2: 98, resp_rate: null, pain: 5, note: 'Clinic', recorded_by: 'Front desk' },
   { id: 'vt-meera-h3', org_id: ORG_ID, patient_id: P, taken_at: V3, bp_systolic: 142, bp_diastolic: 90, pulse: 82, temp_c: null, spo2: 98, resp_rate: null, pain: 6, note: 'Clinic', recorded_by: 'Front desk' },
+];
+
+// Reports sent from the patient app: one waiting in the desk's inbox
+// (Ramesh), one already filed on Meera's chart for the doctor.
+const pdoc = (id: string, patientId: string, file: string, at: string, status: 'new' | 'filed', note: string): DocumentRow => ({
+  id, org_id: ORG_ID, patient_id: patientId, label: 'report', file_name: file, storage_path: `${ORG_ID}/${patientId}/${id}-${file}`,
+  content_type: 'application/pdf', size_bytes: 240000, uploaded_by: null, uploaded_at: at,
+  source: 'patient', status, visible_to_patient: true, note, shared_by: null, shared_at: null,
+});
+export const historyDocs: DocumentRow[] = [
+  pdoc('doc-h-ramesh-in', 'p-ramesh', 'Outside_MRI_hip.pdf', '2026-08-29T03:30:00Z', 'new', 'MRI from Ruby Hall last week'),
+  pdoc('doc-h-meera-hba1c', 'p-meera', 'Lab_report_Aug.pdf', '2026-08-20T05:00:00Z', 'filed', 'Sugar test from my local lab'),
 ];

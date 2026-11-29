@@ -1,3 +1,5 @@
+import { DocumentsInbox } from '../components/reception/DocumentsInbox';
+import { ACCEPT, fileProblem, labelFromName, uploadDocument } from '../lib/documents';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useClinic } from '../context/ClinicContext';
@@ -42,15 +44,6 @@ function specialtyFor(complaint: string): 'Orthopedics' | 'Critical Care' {
   return 'Orthopedics';
 }
 
-/** Best-effort classification of a dropped file's clinical type from its
- * filename, for the drag-and-drop asset zone (Clinical_User_Stories row
- * 2.6) -- a real DMS would inspect DICOM/HL7 metadata; a filename heuristic
- * is the honest equivalent for a demo asset with no real binary content. */
-function classifyFileName(name: string): DocumentLabel {
-  if (/x-?ray/i.test(name)) return 'xray';
-  if (/mri|blood|lab|report/i.test(name)) return 'report';
-  return 'other';
-}
 
 
 
@@ -272,26 +265,17 @@ export default function ReceptionView() {
   }
 
   async function attachDocFromFile(file: File) {
+    const problem = fileProblem(file);
+    if (problem) { pushToast({ tone: 'warning', title: 'Not attached', detail: problem }); return; }
     const patientId = await ensureWalkInPatientId();
-    const label = classifyFileName(file.name);
-    const id = newId('doc');
-    await supabase.from('documents').insert({
-      id, org_id: orgId, patient_id: patientId, label, file_name: file.name,
-      storage_path: `mock/${file.name}`, uploaded_by: practitioner?.name ?? null,
-    });
-    setDraftDocs((prev) => [...prev, { id, label, fileName: file.name }]);
+    const label = labelFromName(file.name);
+    const { doc, error } = await uploadDocument({ orgId, patientId, file, label, by: practitioner?.name ?? null, source: 'staff' });
+    if (error || !doc) { pushToast({ tone: 'critical', title: 'Could not attach', detail: error ?? file.name }); return; }
+    setDraftDocs((prev) => [...prev, { id: doc.id, label, fileName: file.name }]);
   }
 
-  async function attachDoc(kind: 'X-Ray' | 'MRI' | 'Blood Report') {
-    const label: DocumentLabel = kind === 'X-Ray' ? 'xray' : kind === 'Blood Report' ? 'report' : 'other';
-    const fileName = `${kind} — ${inName.trim() || 'patient'}.pdf`;
-    const patientId = await ensureWalkInPatientId();
-    const id = newId('doc');
-    await supabase.from('documents').insert({
-      id, org_id: orgId, patient_id: patientId, label, file_name: fileName,
-      storage_path: `mock/${label}.pdf`, uploaded_by: practitioner?.name ?? null,
-    });
-    setDraftDocs((prev) => [...prev, { id, label, fileName }]);
+  async function attachPicked(list: FileList | null) {
+    for (const file of Array.from(list ?? [])) await attachDocFromFile(file);
   }
 
   function handleDragOver(e: DragEvent<HTMLDivElement>) { e.preventDefault(); setDragActive(true); }
@@ -568,6 +552,7 @@ export default function ReceptionView() {
       {section === 'calendar' && (
         <CalendarPage bills={bills} onBill={(a) => setBillFor({ appointment: a, patient: null })} />
       )}
+      {section === 'patients' && <div className="mb-4"><DocumentsInbox onOpenPatient={openPatient} /></div>}
       {section === 'patients' && (
         <PatientsSection bills={bills}
           onBook={(p) => setBooking({ day: clinicToday(), patient: p })}
@@ -884,11 +869,16 @@ export default function ReceptionView() {
             onDrop={handleDrop}
             className={`mt-3 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors ${dragActive ? 'border-accent-ink bg-accent-soft' : 'border-line'}`}
           >
-            <div className="text-xs text-ink-faint">Drag & drop X-Ray / MRI / Blood Report files here, or</div>
+            <div className="text-sm text-ink-soft">Drop the patient's reports here (photos or PDFs, up to 10 MB), or</div>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
-              <Btn variant="default" onClick={() => attachDoc('X-Ray')}>+ X-Ray</Btn>
-              <Btn variant="default" onClick={() => attachDoc('MRI')}>+ MRI</Btn>
-              <Btn variant="default" onClick={() => attachDoc('Blood Report')}>+ Blood Report</Btn>
+              <label className="inline-flex items-center justify-center min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-ink-soft hover:bg-hover hover:text-ink cursor-pointer">
+                Take a photo
+                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { void attachPicked(e.target.files); e.target.value = ''; }} />
+              </label>
+              <label className="inline-flex items-center justify-center min-h-11 rounded-lg px-3 py-2 text-sm font-semibold text-ink-soft hover:bg-hover hover:text-ink cursor-pointer">
+                Choose files
+                <input type="file" accept={ACCEPT} multiple className="sr-only" data-testid="walkin-doc-input" onChange={(e) => { void attachPicked(e.target.files); e.target.value = ''; }} />
+              </label>
             </div>
           </div>
           {draftDocs.length > 0 && (

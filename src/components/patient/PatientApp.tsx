@@ -10,6 +10,8 @@ import { supabase } from '../../lib/supabaseClient';
 import { newId } from '../../lib/frontDesk';
 import { upiLink } from '../../lib/upi';
 import { UpiQr } from '../UpiPay';
+import { DocumentList, SendDocuments } from '../Documents';
+import { isPatientVisible } from '../../lib/documents';
 import { firstFreeSlot, patientFreeSlots } from '../../lib/patientBooking';
 import {
   STATUS_LABEL, VISIT_LABEL, apptStart, balance, clinicNow, clinicToday, dayLabel, money, slotLength, timeLabel, type Slot,
@@ -39,7 +41,7 @@ export function PatientApp({ patient, onSignOut }: { patient: PatientRow; onSign
   const [params, setParams] = useSearchParams();
   const tab = (TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'home') as Tab;
   const go = (t: Tab) => { setParams(t === 'home' ? {} : { tab: t }); window.scrollTo(0, 0); };
-  const { data, loading, error } = usePatientData(patient);
+  const { data, loading, error, reload } = usePatientData(patient);
   const [booking, setBooking] = useState(false);
 
   const timeline = useMemo<TimelineItem[]>(() => {
@@ -81,7 +83,7 @@ export function PatientApp({ patient, onSignOut }: { patient: PatientRow; onSign
         {tab === 'visits' && <Visits patient={patient} data={data} timeline={timeline} booking={booking} setBooking={setBooking} />}
         {tab === 'medicines' && <Medicines data={data} />}
         {tab === 'bills' && <Bills data={data} patient={patient} />}
-        {tab === 'reports' && <Reports data={data} />}
+        {tab === 'reports' && <Reports data={data} patient={patient} onSent={() => { void reload(); }} />}
       </main>
 
       <nav aria-label="Patient app" className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-solid border-t border-line" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
@@ -485,9 +487,11 @@ function Bills({ data, patient }: { data: PatientData; patient: PatientRow }) {
   );
 }
 
-function Reports({ data }: { data: PatientData }) {
+function Reports({ data, patient, onSent }: { data: PatientData; patient: PatientRow; onSent: () => void }) {
+  const [docMsg, setDocMsg] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
   const labs = [...data.labOrders].sort((a, b) => b.ordered_at.localeCompare(a.ordered_at));
-  const docs = [...data.documents].sort((a, b) => b.uploaded_at.localeCompare(a.uploaded_at));
+  // Only what the hospital shared with the patient, and what the patient sent.
+  const docs = data.documents.filter(isPatientVisible);
   const vitals = [...data.vitals].sort((a, b) => b.taken_at.localeCompare(a.taken_at));
   const latest = vitals[0];
   const d = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -517,16 +521,17 @@ function Reports({ data }: { data: PatientData }) {
         </Card>
       )}
       <Card>
-        <SectionHead title="Documents" desc="Reports and scans the hospital holds for you. Ask the front desk for a printed copy." />
-        {docs.length === 0 && <p className="text-ink-soft">No documents yet.</p>}
-        <ul className="divide-y divide-line">
-          {docs.map((doc) => (
-            <li key={doc.id} className="py-2 flex items-center justify-between gap-2 text-sm" data-testid="pt-doc">
-              <span className="text-ink">{doc.file_name.replace(/_/g, ' ').replace(/\.pdf$/i, '')}</span>
-              <span className="text-ink-soft whitespace-nowrap">{d(doc.uploaded_at)}</span>
-            </li>
-          ))}
-        </ul>
+        <SectionHead title="Send a report to the hospital" desc="A photo or PDF of a report, scan or old prescription. The front desk files it for your doctor." />
+        <SendDocuments orgId={patient.org_id} patientId={patient.id} by={patient.name} source="patient"
+          onError={(m) => setDocMsg({ tone: 'warn', text: m })}
+          onSent={(sent) => { setDocMsg({ tone: 'ok', text: `Sent ${sent.length} to the hospital. The front desk will file it for your doctor.` }); onSent(); }} />
+        {docMsg && <p role="status" className={`mt-2 text-sm ${docMsg.tone === 'ok' ? 'text-ok' : 'text-danger'}`} data-testid="pt-doc-msg">{docMsg.text}</p>}
+      </Card>
+      <Card className="mt-4">
+        <SectionHead title="Documents" desc="Reports the hospital shared with you, and what you sent." />
+        <div data-testid="pt-docs">
+          <DocumentList docs={docs} mode="patient" onError={(m) => setDocMsg({ tone: 'warn', text: m })} />
+        </div>
       </Card>
     </>
   );

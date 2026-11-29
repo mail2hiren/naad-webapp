@@ -2,13 +2,16 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Btn, Card, Field, Modal, Pill, Tabs, inputCls } from '../ui';
 import { useClinic } from '../../context/ClinicContext';
 import { usePatientRecord } from '../../hooks/usePatientRecord';
+import { useOrgTable } from '../../hooks/useOrgTable';
+import { useAuth } from '../../context/AuthContext';
+import { DocumentList, SendDocuments } from '../Documents';
 import {
   STATUS_LABEL, STATUS_TONE, VISIT_LABEL, apptStart, balance, clinicNow, clinicToday, money, onDay, timeLabel,
 } from '../../lib/schedule';
 import { lastVisit, noShowRisk, waitMinutes } from '../../lib/calendar';
 import { checkIn } from '../../lib/frontDesk';
 import { supabase } from '../../lib/supabaseClient';
-import type { AppointmentRow, BillRow, PatientRow } from '../../types/db';
+import type { AppointmentRow, BillRow, DocumentRow, PatientRow } from '../../types/db';
 
 type RecordTab = 'overview' | 'visits' | 'bills' | 'medicines' | 'tests' | 'therapy';
 
@@ -17,7 +20,6 @@ const date = (iso: string | Date) => new Date(iso).toLocaleDateString('en-IN', {
 
 const ORDER_LABEL: Record<string, string> = { received: 'Received', preparing: 'Being prepared', packed: 'Packed', exception: 'Needs attention', ready: 'Ready to collect', collected: 'Collected' };
 const LAB_LABEL: Record<string, string> = { ordered: 'Ordered', in_progress: 'In progress', completed: 'Result in', reviewed: 'Doctor reviewed' };
-const DOC_LABEL: Record<string, string> = { xray: 'X-ray', prescription: 'Prescription', report: 'Report', other: 'Document' };
 
 /**
  * The patient's whole record as the front desk sees it: who they are, what
@@ -31,8 +33,12 @@ export function PatientRecord({
   patient: PatientRow; bills: BillRow[]; onBack: () => void; backLabel: string;
   onBook: (p: PatientRow) => void; onBill: (p: PatientRow) => void; onBillAppt: (a: AppointmentRow) => void; onReceipt: (b: BillRow) => void;
 }) {
-  const { appointments, encounters, prescriptions, pharmacyOrders, practitioners, pushToast, logAudit } = useClinic();
+  const { orgId, appointments, encounters, prescriptions, pharmacyOrders, practitioners, pushToast, logAudit } = useClinic();
+  const { practitioner: me } = useAuth();
   const { extras, loading } = usePatientRecord(patient.id);
+  // Documents live: a report the patient sends from the app appears here at once.
+  const { rows: allDocs } = useOrgTable<DocumentRow>('documents', orgId);
+  const docs = allDocs.filter((d) => d.patient_id === patient.id);
   const [tab, setTab] = useState<RecordTab>('overview');
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,7 +77,7 @@ export function PatientRecord({
     { id: 'visits', label: `Visits (${visits.length + unbooked.length})` },
     { id: 'bills', label: `Bills (${theirBills.length})` },
     { id: 'medicines', label: `Medicines (${rx.length})` },
-    { id: 'tests', label: `Tests & documents (${extras.labOrders.length + extras.documents.length})` },
+    { id: 'tests', label: `Tests & documents (${extras.labOrders.length + docs.length})` },
     { id: 'therapy', label: `Therapy (${extras.plans.length})` },
   ];
 
@@ -289,16 +295,16 @@ export function PatientRecord({
           </Card>
           <Card>
             <H>Documents</H>
-            {loading ? <p className="text-sm text-ink-soft">Loading…</p> : extras.documents.length === 0 ? <p className="text-sm text-ink-soft">No documents.</p> : (
-              <ul className="divide-y divide-line" data-testid="record-docs">
-                {[...extras.documents].sort((a, b) => b.uploaded_at.localeCompare(a.uploaded_at)).map((d) => (
-                  <li key={d.id} className="py-2">
-                    <span className="block text-sm font-semibold text-ink truncate">{d.file_name}</span>
-                    <span className="block text-[13px] text-ink-soft">{DOC_LABEL[d.label] ?? 'Document'} · {date(d.uploaded_at)}{d.uploaded_by ? ` · ${d.uploaded_by}` : ''}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div data-testid="record-docs">
+              <DocumentList docs={docs} mode="staff" by={me?.name ?? null}
+                onError={(m) => pushToast({ tone: 'warning', title: 'Documents', detail: m })}
+                onChanged={() => { void logAudit('document-share', patient.name); }} />
+            </div>
+            <div className="mt-3">
+              <SendDocuments orgId={orgId} patientId={patient.id} by={me?.name ?? null} source="staff"
+                onError={(m) => pushToast({ tone: 'warning', title: 'Documents', detail: m })}
+                onSent={(sent) => { pushToast({ tone: 'ok', title: `${sent.length} document${sent.length === 1 ? '' : 's'} added`, detail: patient.name }); void logAudit('document-add', `${patient.name}: ${sent.map((x) => x.file_name).join(', ')}`); }} />
+            </div>
           </Card>
         </div>
       )}

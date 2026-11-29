@@ -18,6 +18,8 @@ import { MyDay } from '../components/doctor/MyDay';
 import { PatientSnapshot } from '../components/doctor/PatientSnapshot';
 import { OrdersPanel } from '../components/doctor/OrdersPanel';
 import { PatientHistory } from '../components/doctor/PatientHistory';
+import { DocumentModal } from '../components/doctor/DocumentModal';
+import { useOrgTable } from '../hooks/useOrgTable';
 import { RxTools } from '../components/doctor/RxTools';
 import { FactsReview } from '../components/doctor/FactsReview';
 import { VisitDrafts, type AnyDraft, type DraftKind } from '../components/doctor/VisitDrafts';
@@ -67,7 +69,6 @@ export default function DoctorView() {
 
   const [activePatientId, setActivePatientId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'session' | 'history' | 'orders' | 'prescription' | 'referral'>('session');
-  const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [lightboxDoc, setLightboxDoc] = useState<DocumentRow | null>(null);
   const [checklistAnswers, setChecklistAnswers] = useState<Record<string, boolean>>({});
   const [dictationPaused, setDictationPaused] = useState(false);
@@ -375,15 +376,9 @@ export default function DoctorView() {
     setActiveTab('session');
   }, [activePatientId]);
 
-  // 3-second briefing: attached documents for the active patient.
-  useEffect(() => {
-    let cancelled = false;
-    if (!activePatientId) { setDocuments([]); return; }
-    supabase.from('documents').select('*').eq('patient_id', activePatientId).then(({ data }) => {
-      if (!cancelled) setDocuments((data as DocumentRow[]) ?? []);
-    });
-    return () => { cancelled = true; };
-  }, [activePatientId]);
+  // 3-second briefing: the patient's documents, live (a report the patient sends appears at once).
+  const { rows: orgDocs } = useOrgTable<DocumentRow>('documents', orgId);
+  const documents = useMemo(() => orgDocs.filter((d) => d.patient_id === activePatientId), [orgDocs, activePatientId]);
 
   // Adopt the server's clinical_note/prescription as the local editing
   // baseline only when the ENCOUNTER/PRESCRIPTION identity changes -- never
@@ -760,7 +755,7 @@ export default function DoctorView() {
 
                 {documents.length > 0 && (
                   <div className="mb-4">
-                    <span className="text-[13px] font-semibold text-ink-soft block mb-1.5">Attached Reports</span>
+                    <span className="text-[13px] font-semibold text-ink-soft block mb-1.5">Reports and documents · tap to open</span>
                     <div className="flex flex-wrap gap-2">
                       {documents.map((doc) => (
                         <button
@@ -773,6 +768,7 @@ export default function DoctorView() {
                             {doc.label}
                           </div>
                           <div className="text-xs text-ink-soft truncate">{doc.file_name}</div>
+                          {doc.source === 'patient' && <div className="text-xs font-semibold text-gate">From patient</div>}
                         </button>
                       ))}
                     </div>
@@ -1246,16 +1242,12 @@ export default function DoctorView() {
         </div>
       )}
 
-      {lightboxDoc && (
-        <Modal onClose={() => setLightboxDoc(null)}>
-          <div className="text-base font-bold text-ink mb-3">Attached Report</div>
-          <div className="h-40 rounded-xl bg-hover flex items-center justify-center text-ink-faint text-xs font-mono uppercase mb-4">
-            {lightboxDoc.label}
-          </div>
-          <div className="text-ink text-lg font-semibold mb-1">{lightboxDoc.file_name}</div>
-          <p className="text-ink-faint text-xs mb-4">Uploaded {lightboxDoc.uploaded_at?.slice(0, 10) ?? '—'}</p>
-          <Btn variant="glow" onClick={() => setLightboxDoc(null)}>Close</Btn>
-        </Modal>
+      {lightboxDoc && patient && (
+        <DocumentModal doc={lightboxDoc} patient={patient} me={practitioner ?? null} encounterId={encounter?.id ?? null}
+          canAddResult={practitioner?.role === 'surgeon'}
+          onClose={() => setLightboxDoc(null)}
+          onToast={(tone, title, detail) => pushToast({ tone, title, detail })}
+          onAudit={logAudit} />
       )}
 
       {encounter && !dictationPaused && (scriptedAmbient || realCapture.status === 'recording') && (
