@@ -14,3 +14,6 @@ naad-flow-walkthrough.html
 walkthrough.template.html
 build_walkthrough.py
 video/
+
+# Supabase CLI local state
+supabase/.temp/

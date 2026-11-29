@@ -3,6 +3,8 @@ import { useClinic } from '../../context/ClinicContext';
 import { usePatientRecord } from '../../hooks/usePatientRecord';
 import { useFollowUps } from '../../hooks/useDesk';
 import { toBullets } from '../../lib/clinicalNote';
+import { brief } from '../../lib/patientHistory';
+import { clinicNow } from '../../lib/schedule';
 import type { PatientRow } from '../../types/db';
 
 const d = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -31,6 +33,11 @@ export function PatientSnapshot({ patient, myId }: { patient: PatientRow; myId: 
         <h2 className="text-base font-bold text-ink">Before you start</h2>
         <span className="text-[13px] text-ink-soft">{past.length} earlier visit{past.length === 1 ? '' : 's'}{past.length ? ` · first ${d(past[past.length - 1].started_at)}` : ''}</span>
       </div>
+      {past.length > 0 && (
+        <p className="mt-2 text-sm text-ink" data-testid="snapshot-brief">
+          {brief({ patient, encounters, prescriptions, labs: extras.labOrders, vitals: extras.vitals, sessions: extras.sessions, doctorName: doc, now: clinicNow() })}
+        </p>
+      )}
       <div className={`mt-2 rounded-lg px-3 py-2 text-sm font-semibold ${patient.allergies.length ? 'bg-danger-soft text-danger' : 'bg-surface-2 text-ink-soft'}`} data-testid="snapshot-allergies">
         {patient.allergies.length ? `Allergies: ${patient.allergies.join(', ')}` : 'No allergies recorded. Ask the patient.'}
       </div>
