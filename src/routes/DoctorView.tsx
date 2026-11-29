@@ -12,6 +12,10 @@ import { Link } from 'react-router-dom';
 import { usePhysio } from '../hooks/usePhysio';
 import { AmbientOrb, Btn, BulletList, BulletListEditor, Card, Collapsible, Field, Modal, Pill, Tabs, inputCls } from '../components/ui';
 import { ClinicalAssistantSidebar } from './doctor/ClinicalAssistantSidebar';
+import { MyDay } from '../components/doctor/MyDay';
+import { PatientSnapshot } from '../components/doctor/PatientSnapshot';
+import { OrdersPanel } from '../components/doctor/OrdersPanel';
+import { RxTools } from '../components/doctor/RxTools';
 import { ConsultationQualityGate, type QualityFlag } from './doctor/ConsultationQualityGate';
 import { normalizeClinicalNote, toBullets } from '../lib/clinicalNote';
 import { STAGE_LABEL, fmtDateTime, stagePillTone } from '../lib/journey';
@@ -51,7 +55,7 @@ export default function DoctorView() {
   } = useClinic();
 
   const [activePatientId, setActivePatientId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'session' | 'prescription' | 'referral'>('session');
+  const [activeTab, setActiveTab] = useState<'session' | 'orders' | 'prescription' | 'referral'>('session');
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [lightboxDoc, setLightboxDoc] = useState<DocumentRow | null>(null);
   const [checklistAnswers, setChecklistAnswers] = useState<Record<string, boolean>>({});
@@ -512,9 +516,11 @@ export default function DoctorView() {
         {practitioner?.name ?? 'Doctor'}{practitioner?.specialty ? ` · ${practitioner.specialty}` : ''}. Open a chart, record the visit, then review and sign the note.
       </p>
 
+      {!activePatientId && <MyDay onOpen={(id) => setActivePatientId(id)} />}
+
       {!activePatientId && (
         <Card>
-          <div className="text-base font-bold text-ink mb-3">My Queue</div>
+          <div className="text-base font-bold text-ink mb-3">All patients assigned to me</div>
           {myQueue.length === 0 ? (
             <p className="text-ink-faint text-sm">No patients are currently assigned to you.</p>
           ) : (
@@ -548,6 +554,7 @@ export default function DoctorView() {
         <div className="flex flex-col gap-4">
           <Btn variant="ghost" className="self-start" onClick={() => setActivePatientId(null)}>&larr; Back to queue</Btn>
           {practitioner?.role === 'physio' && <TherapyPlanLink patientId={patient.id} orgId={orgId} />}
+          <PatientSnapshot patient={patient} myId={practitioner?.id ?? null} />
 
           {/* ---- 3-Second Context Briefing Panel -- always visible above the
               tabs below, since it's read-only reference the doctor glances at
@@ -695,6 +702,7 @@ export default function DoctorView() {
               <Tabs
                 tabs={[
                   { id: 'session', label: 'Session & Note' },
+                  { id: 'orders', label: 'Diagnosis & orders' },
                   { id: 'prescription', label: 'Prescription' },
                   { id: 'referral', label: 'Referral' },
                 ]}
@@ -911,6 +919,10 @@ export default function DoctorView() {
                 </div>
               )}
 
+              {activeTab === 'orders' && (
+                <OrdersPanel patient={patient} encounter={encounter} note={noteDraft} onNote={updateNote} canOrderTests={practitioner?.role === 'surgeon'} />
+              )}
+
               {activeTab === 'prescription' && (
                 !encounter ? (
                   <Card>
@@ -922,6 +934,9 @@ export default function DoctorView() {
                       <span className="text-base font-bold text-ink">Prescription</span>
                       <Btn variant="ghost" onClick={addMedicine}>+ Add Medicine</Btn>
                     </div>
+                    <RxTools patient={patient} items={rxDraft ?? []} onChange={updateRx}
+                      lastItems={prescriptions.filter((r) => r.patient_id === patient.id && r.status === 'sent_to_pharmacy' && r.id !== prescription?.id)
+                        .sort((a, b) => (b.approved_at ?? '').localeCompare(a.approved_at ?? ''))[0]?.items ?? null} />
                     <div className="flex flex-col gap-1.5">
                       {(rxDraft ?? []).map((item, idx) => (
                         <div key={item.medicationId} className="grid grid-cols-1 sm:grid-cols-7 gap-1.5 sm:items-center bg-surface-2 rounded-lg p-2">

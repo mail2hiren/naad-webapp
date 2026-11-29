@@ -98,7 +98,7 @@ test('reception -> doctor -> pharmacy -> admin: one patient all the way through'
   await page.getByTestId('authorize-route').click();
   await expect(page.getByText('Authorized & routed')).toBeVisible();
   // Authorizing returns to the queue list.
-  await expect(page.getByText('My Queue')).toBeVisible();
+  await expect(page.getByText('All patients assigned to me')).toBeVisible();
 
   await signOut(page);
 

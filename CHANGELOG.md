@@ -5,11 +5,21 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-29
+
+Doctor module, part 1 (`docs/specs/roadmap-final-product.md` §1). No database change.
+
+### Added
+- **My day** on the doctor's home: who is with you, who is waiting in arrival order (token, minutes waited, long waits in red) with **Call next / Call in** (the patient moves to "With doctor" on the front desk's calendar and the chart opens), who is still to come, whether you are running late, **Ward** (your in-patients), **Results to review** (mark normal, or flag so the patient is asked to come in), **My follow-ups**, and **My week** (booked of available per day).
+- **Before you start** on every chart: allergies first, problems, regular medicines, last visit with its diagnosis, last prescription, last vitals, recent results, what is pending.
+- **Diagnosis and orders** tab: diagnosis by **ICD-10 search** (the doctor's own; the AI never writes it), **order tests** in one tap (X-ray, MRI, CT, blood, urine, ECG; urgent), **follow-up** in 1 week to 3 months (goes to the front desk's follow-up list), **advice for the patient in English, Hindi or Marathi**, and printable **medical leave** and **fitness** certificates on the hospital's letterhead.
+- **Prescription:** add a medicine by typing its name (usual strength, schedule, duration and food instruction filled in), **Repeat last** prescription, and live warnings: allergy (including drug class, e.g. penicillin → amoxicillin), two medicines of the same kind, dangerous combinations (painkiller with a blood thinner, etc.), painkiller without stomach protection.
+- Rules in `src/lib/icd10.ts`, `src/lib/rxSafety.ts`, `src/lib/advice.ts` (tests in `tests/lib/rxSafety.test.ts`). Hindi and Marathi advice should be reviewed by a native speaker before a hospital goes live.
+- `docs/specs/roadmap-final-product.md`: what "complete" means for every other role (doctor, physiotherapist, pharmacy, ward and nursing, lab, admin and owner, patient app, platform) and the order to build them.
+
 ### Changed
 - Data change `20261129090658_remove_smoke_test_patients` (0024), applied with the owner's go: the four "ZZ Smoke Test" patients (and their two test transcripts) left in the demo hospital by an earlier smoke test are removed.
 
-### Added
-- `docs/specs/roadmap-final-product.md`: what "complete" means for every other role (doctor, physiotherapist, pharmacy, ward and nursing, lab, admin and owner, patient app, platform) and the order to build them.
 
 ## [0.12.1] - 2026-11-29
 
