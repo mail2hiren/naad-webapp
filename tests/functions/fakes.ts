@@ -71,8 +71,8 @@ export function fakeSupabase(db: Db, authUserId: string | null) {
     from(table: string) {
       return {
         select: () => new Query(db, table).select(),
-        async insert(row: Row) {
-          (db[table] ??= []).push({ ts: new Date().toISOString(), ...row });
+        async insert(row: Row | Row[]) {
+          for (const r of Array.isArray(row) ? row : [row]) (db[table] ??= []).push({ ts: new Date().toISOString(), ...r });
           return { data: null, error: null };
         },
       };

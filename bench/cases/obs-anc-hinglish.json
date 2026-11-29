@@ -1,0 +1,159 @@
+{
+ "id": "obs-anc-hinglish",
+ "title": "Antenatal visit, 28 weeks",
+ "language": "hinglish",
+ "specialty": "obstetrics",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "Aapki last period kab thi?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Paanch May ko. Ab saatwa mahina chal raha hai."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Bachche ki movement theek hai? Sar dard, aankhon ke aage andhera?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Movement achhi hai. Kabhi kabhi sar dard hota hai, andhera nahi."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Pair mein sujan?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Shaam ko thodi sujan aati hai."
+  },
+  {
+   "speaker": "clinician",
+   "text": "BP 142 by 92 hai, thoda zyada. Urine albumin check karna hoga, aur CBC, glucose tolerance test."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Iron calcium chalu rakhiye. Namak kam. Ek hafte baad BP check ke liye aaiye, sar dard badhe ya dhundhla dikhe to turant aaiye."
+  }
+ ],
+ "expected": [
+  {
+   "type": "history",
+   "keywords": [
+    "last period",
+    "lmp",
+    "may"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "fetal movement",
+    "movement"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "headache"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "vision",
+    "blurring",
+    "darkness"
+   ],
+   "negated": true,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "swelling",
+    "feet"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "vital",
+   "keywords": [
+    "bp",
+    "142"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "urine albumin",
+    "albumin",
+    "protein"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "cbc"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "glucose tolerance",
+    "gtt"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "prescription",
+   "keywords": [
+    "iron"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "advice",
+   "keywords": [
+    "salt"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "follow_up",
+   "keywords": [
+    "week"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "red_flag",
+   "keywords": [
+    "headache",
+    "vision",
+    "blurred"
+   ],
+   "negated": false,
+   "critical": true
+  }
+ ]
+}

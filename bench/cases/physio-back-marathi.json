@@ -1,0 +1,118 @@
+{
+ "id": "physio-back-marathi",
+ "title": "Low back pain, physio session, Marathi-English",
+ "language": "marathi-english",
+ "specialty": "physiotherapy",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "Kasa aahe aaj? Pain kiti aahe out of 10?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Aaj thoda bara aahe, pain 4 aahe. Kal 6 hota."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Forward bending la kiti tras hoto?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Sakali uthlya var kambar khup stiff aste, adha taas."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Lumbar flexion fingertips to mid shin aahe, last time knee paryant hota. SLR right 70 degrees."
+  },
+  {
+   "speaker": "patient",
+   "text": "Payat kuthlich mungya yet nahi, bathroom normal aahe."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Aaj McKenzie extension 10 times 3 sets, ani core stability. Ghari prone press up roj don vela kara."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Pudhcha session parva."
+  }
+ ],
+ "expected": [
+  {
+   "type": "symptom",
+   "keywords": [
+    "pain",
+    "4"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "stiff",
+    "morning"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "flexion",
+    "shin"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "slr",
+    "straight leg"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "tingling",
+    "numb",
+    "pins"
+   ],
+   "negated": true,
+   "critical": false
+  },
+  {
+   "type": "red_flag",
+   "keywords": [
+    "bladder",
+    "bowel",
+    "bathroom"
+   ],
+   "negated": true,
+   "critical": true
+  },
+  {
+   "type": "advice",
+   "keywords": [
+    "press up",
+    "prone"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "follow_up",
+   "keywords": [
+    "day after",
+    "next session",
+    "parva"
+   ],
+   "negated": false,
+   "critical": false
+  }
+ ]
+}

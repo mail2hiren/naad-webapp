@@ -1,0 +1,141 @@
+{
+ "id": "ortho-postop-english",
+ "title": "Post-op TKR wound check, warfarin",
+ "language": "english",
+ "specialty": "orthopaedics",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "Two weeks after the knee replacement. How's the wound?"
+  },
+  {
+   "speaker": "patient",
+   "text": "It's fine but there's a little discharge since yesterday, and the calf feels tight."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Any fever?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Low fever last night."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Are you taking the blood thinner?"
+  },
+  {
+   "speaker": "patient",
+   "text": "I'm on warfarin, but I skipped two days."
+  },
+  {
+   "speaker": "clinician",
+   "text": "There's serous discharge from the lower end, and calf tenderness on the right. Let's get a Doppler of the leg today, CBC, CRP and INR."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Wound swab for culture. Don't stop warfarin again. I'll see you this evening with the results."
+  }
+ ],
+ "expected": [
+  {
+   "type": "symptom",
+   "keywords": [
+    "discharge"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "red_flag",
+   "keywords": [
+    "calf"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "fever"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "medication",
+   "keywords": [
+    "warfarin"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "discharge",
+    "serous"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "calf tender"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "doppler"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "inr"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "crp"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "swab",
+    "culture"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "advice",
+   "keywords": [
+    "warfarin"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "follow_up",
+   "keywords": [
+    "evening"
+   ],
+   "negated": false,
+   "critical": true
+  }
+ ]
+}

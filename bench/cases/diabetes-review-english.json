@@ -1,0 +1,161 @@
+{
+ "id": "diabetes-review-english",
+ "title": "Diabetes review, HbA1c, foot numbness",
+ "language": "english",
+ "specialty": "general medicine",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "How have your sugars been since the last visit?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Fasting is around 160, sometimes 180. I missed the glimepiride for a week when I travelled."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Any numbness or burning in the feet?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Yes, tingling in both feet at night, for about three months."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Any wounds on the feet?"
+  },
+  {
+   "speaker": "patient",
+   "text": "No wounds."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Your weight today is 82 kilos. Monofilament sensation is reduced in both feet."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Let's check HbA1c, kidney function and urine albumin. Continue metformin 1000 twice daily and glimepiride 2 mg in the morning."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Start methylcobalamin 1500 daily. Check your feet every night. See you in one month with the reports."
+  }
+ ],
+ "expected": [
+  {
+   "type": "symptom",
+   "keywords": [
+    "sugar",
+    "fasting",
+    "160"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "medication",
+   "keywords": [
+    "glimepiride"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "tingling",
+    "feet"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "wound",
+    "ulcer"
+   ],
+   "negated": true,
+   "critical": false
+  },
+  {
+   "type": "vital",
+   "keywords": [
+    "weight",
+    "82"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "monofilament"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "hba1c"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "kidney",
+    "creatinine",
+    "renal"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "urine albumin",
+    "albumin"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "prescription",
+   "keywords": [
+    "metformin"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "prescription",
+   "keywords": [
+    "methylcobalamin",
+    "b12"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "advice",
+   "keywords": [
+    "feet",
+    "foot"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "follow_up",
+   "keywords": [
+    "month"
+   ],
+   "negated": false,
+   "critical": true
+  }
+ ]
+}

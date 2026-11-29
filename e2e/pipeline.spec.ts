@@ -96,6 +96,9 @@ test('reception -> doctor -> pharmacy -> admin: one patient all the way through'
   await page.locator('input[placeholder="Food instruction"]').fill('After meals');
 
   await page.getByTestId('authorize-route').click();
+  // The visit mentioned an allergy and medicines the note does not have yet.
+  await expect(page.getByTestId('left-out-dialog')).toBeVisible();
+  await page.getByTestId('left-out-sign-anyway').click();
   await expect(page.getByText('Authorized & routed')).toBeVisible();
   // Authorizing returns to the queue list.
   await expect(page.getByText('All patients assigned to me')).toBeVisible();

@@ -1,0 +1,77 @@
+{
+ "id": "reception-walkin-hinglish",
+ "title": "Front desk walk-in intake",
+ "language": "hinglish",
+ "specialty": "front desk",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "Naam aur mobile number bataiye."
+  },
+  {
+   "speaker": "patient",
+   "text": "Suresh Patil, 98220 12345."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Kya takleef hai, kisko dikhana hai?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Kamar dard hai teen hafte se, Karvir sir ko dikhana hai. Report hai MRI ki."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Pehle kahin ilaj karwaya?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Painkiller li thi, aur ek hafte physio."
+  }
+ ],
+ "expected": [
+  {
+   "type": "complaint",
+   "keywords": [
+    "back",
+    "kamar"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "three weeks",
+    "3 weeks"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "history",
+   "keywords": [
+    "mri"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "medication",
+   "keywords": [
+    "painkiller"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "history",
+   "keywords": [
+    "physio"
+   ],
+   "negated": false,
+   "critical": false
+  }
+ ]
+}

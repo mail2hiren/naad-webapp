@@ -1,0 +1,119 @@
+{
+ "id": "ortho-shoulder-english",
+ "title": "Frozen shoulder, diabetic, steroid injection history",
+ "language": "english",
+ "specialty": "orthopaedics",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "Which shoulder is troubling you?"
+  },
+  {
+   "speaker": "patient",
+   "text": "The left one. For four months I can't comb my hair or reach my back pocket."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Did you have any injection or physiotherapy before?"
+  },
+  {
+   "speaker": "patient",
+   "text": "I had one steroid injection in June at another hospital. It helped for a month."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Any allergies?"
+  },
+  {
+   "speaker": "patient",
+   "text": "No allergies that I know of."
+  },
+  {
+   "speaker": "clinician",
+   "text": "External rotation is restricted to 20 degrees, abduction to 80. Painful arc present."
+  },
+  {
+   "speaker": "clinician",
+   "text": "I'll refer you to physiotherapy for capsular stretching three times a week. Ibuprofen 400 twice daily after food for five days. Review in three weeks."
+  }
+ ],
+ "expected": [
+  {
+   "type": "complaint",
+   "keywords": [
+    "shoulder"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "comb",
+    "reach",
+    "overhead"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "history",
+   "keywords": [
+    "steroid injection",
+    "injection"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "allergy",
+   "keywords": [
+    "allerg"
+   ],
+   "negated": true,
+   "critical": true
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "external rotation"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "exam_finding",
+   "keywords": [
+    "abduction"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "physio"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "prescription",
+   "keywords": [
+    "ibuprofen"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "follow_up",
+   "keywords": [
+    "three weeks",
+    "3 weeks"
+   ],
+   "negated": false,
+   "critical": true
+  }
+ ]
+}

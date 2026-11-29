@@ -7,6 +7,8 @@ import * as patientSeed from './patientSeed';
 import * as deskSeed from './deskSeed';
 import { clinicNow as clinicNowMock } from '../lib/schedule';
 import { handle as platformAdminHandle } from '../../supabase/functions/platform-admin/handler';
+import { handle as ambientFactsHandle } from '../../supabase/functions/ambient-facts/handler';
+import { demoClaudeFetch } from './demoConversation';
 
 /**
  * A minimal in-memory implementation of the subset of the @supabase/supabase-js
@@ -69,6 +71,10 @@ const TABLES: Record<string, Row[]> = {
   platform_audit: seed.platformAudit as unknown as Row[],
   departments: seed.departments as unknown as Row[],
   ai_usage_log: [],
+  ambient_sessions: [],
+  ambient_turns: [],
+  ambient_facts: [],
+  ai_actions: [],
   physiotherapy_plans: physioSeed.plans as unknown as Row[],
   therapy_sessions: physioSeed.sessions as unknown as Row[],
   exercise_library: physioSeed.exercises as unknown as Row[],
@@ -420,6 +426,22 @@ export function createMockSupabaseClient() {
       ? { data: json, error: null }
       : { data: null, error: { message: json.error ?? 'Request failed', context: { json: async () => json } } };
   }
+  // Same for the facts engine: the real handler and its checks; only the
+  // model's reply is canned (src/mock/demoConversation.ts).
+  async function invokeAmbientFacts(body: unknown) {
+    const res = await ambientFactsHandle(
+      new Request('http://mock/functions/v1/ambient-facts', {
+        method: 'POST',
+        headers: { authorization: 'Bearer mock', 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+      { env: () => 'mock', createClient: serviceClient, fetch: demoClaudeFetch },
+    );
+    const json = await res.json();
+    return res.ok
+      ? { data: json, error: null }
+      : { data: null, error: { message: json.message ?? json.error ?? 'Request failed', context: { status: res.status } } };
+  }
   return {
     from: (table: string) => new MockBuilder(table),
     channel: (name: string) => {
@@ -496,7 +518,8 @@ export function createMockSupabaseClient() {
     // and drop back to their static list, so this keeps mock/test builds
     // working without ever reaching a real function.
     functions: {
-      invoke: async (name: string, opts?: { body?: unknown }) => name === 'platform-admin' ? invokePlatformAdmin(opts?.body) : ({
+      invoke: async (name: string, opts?: { body?: unknown }) => name === 'platform-admin' ? invokePlatformAdmin(opts?.body)
+        : name === 'ambient-facts' ? invokeAmbientFacts(opts?.body) : ({
         data: { prompts: null, fallback: true, reason: 'mock: edge functions not available' },
         error: null,
       }),

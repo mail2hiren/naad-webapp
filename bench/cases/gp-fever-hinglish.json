@@ -1,0 +1,169 @@
+{
+ "id": "gp-fever-hinglish",
+ "title": "Fever, cough, diabetic, stopped amlodipine",
+ "language": "hinglish",
+ "specialty": "general medicine",
+ "synthetic": true,
+ "turns": [
+  {
+   "speaker": "clinician",
+   "text": "Kab se bukhar hai?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Teen din se, 101 tak jata hai, khansi bhi hai, balgam peela."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Saans phoolti hai? Seene mein dard?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Saans thodi phoolti hai chalne par. Seene mein dard nahi."
+  },
+  {
+   "speaker": "clinician",
+   "text": "BP ki dawai chal rahi hai?"
+  },
+  {
+   "speaker": "patient",
+   "text": "Amlodipine thi par pichhle mahine band kar di, chakkar aate the."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Temperature 100.8 hai, SpO2 95 percent, BP 150 by 90."
+  },
+  {
+   "speaker": "clinician",
+   "text": "CBC aur chest X-ray karwa lijiye. Paracetamol 650 bukhar ho to, din mein teen baar tak. Paani khoob piyein."
+  },
+  {
+   "speaker": "clinician",
+   "text": "Agar saans zyada phoole ya hoth neele lage to turant aaiye."
+  }
+ ],
+ "expected": [
+  {
+   "type": "complaint",
+   "keywords": [
+    "fever"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "cough"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "sputum",
+    "phlegm",
+    "yellow"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "breath"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "symptom",
+   "keywords": [
+    "chest pain"
+   ],
+   "negated": true,
+   "critical": false
+  },
+  {
+   "type": "medication",
+   "keywords": [
+    "amlodipine"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "vital",
+   "keywords": [
+    "temperature",
+    "100.8"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "vital",
+   "keywords": [
+    "spo2",
+    "95"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "vital",
+   "keywords": [
+    "bp",
+    "150"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "cbc",
+    "blood count"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "order",
+   "keywords": [
+    "chest x-ray",
+    "xray"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "prescription",
+   "keywords": [
+    "paracetamol"
+   ],
+   "negated": false,
+   "critical": true
+  },
+  {
+   "type": "advice",
+   "keywords": [
+    "water",
+    "fluids"
+   ],
+   "negated": false,
+   "critical": false
+  },
+  {
+   "type": "red_flag",
+   "keywords": [
+    "breath",
+    "blue",
+    "lips"
+   ],
+   "negated": false,
+   "critical": true
+  }
+ ]
+}

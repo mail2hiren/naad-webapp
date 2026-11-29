@@ -65,6 +65,9 @@ test('Pharmacy: a freshly-authorized order gets the neon-flash glow, and low-sto
   await page.locator('input[placeholder="Duration"]').fill('5 days');
   await page.locator('input[placeholder="Food instruction"]').fill('After meals');
   await page.getByTestId('authorize-route').click();
+  // The visit mentioned an allergy and medicines the note does not have yet.
+  await expect(page.getByTestId('left-out-dialog')).toBeVisible();
+  await page.getByTestId('left-out-sign-anyway').click();
   await page.getByText('Authorized & routed').waitFor();
   await signOut(page);
 
