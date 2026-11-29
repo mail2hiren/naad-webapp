@@ -243,6 +243,10 @@ export interface ClinicalNote {
   timestamp: string;
   jointAssessment?: JointAssessmentEntry[];
   vitalsLog?: VitalsLogEntry[];
+  /** Diagnoses the doctor chose (ICD-10). The AI never writes these. */
+  diagnoses?: { code: string; label: string }[];
+  /** Advice given to the patient, in the patient's language. */
+  patientAdvice?: { lang: 'en' | 'hi' | 'mr'; items: string[] };
 }
 export interface PreConsultSummary {
   height?: number | null;

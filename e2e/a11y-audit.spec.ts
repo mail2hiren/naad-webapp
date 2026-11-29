@@ -344,3 +344,32 @@ for (const vp of [{ n: 'phone', w: 390, h: 844 }, { n: 'desktop', w: 1280, h: 80
     expect(serious.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   });
 }
+
+for (const vp of [{ n: 'phone', w: 390, h: 844 }, { n: 'desktop', w: 1280, h: 800 }]) {
+  test(`doctor: my day, snapshot, orders and prescription pass the scan (${vp.n})`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.w, height: vp.h });
+    await login(page, 'surgeon', 'sagar@digiyaan.demo');
+    await expect(page).toHaveURL(/\/doctor$/);
+    const found: Awaited<ReturnType<typeof scan>> = [];
+    const overflow = async (label: string) => {
+      const o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(o, `${label} scrolls sideways`).toBeLessThanOrEqual(0);
+    };
+    await expect(page.getByTestId('my-day')).toBeVisible();
+    found.push(...await scan(page, `my-day-${vp.n}`)); await overflow('my-day');
+    for (const t of ['results', 'week']) { await page.getByTestId(`day-tab-${t}`).click(); found.push(...await scan(page, `my-day-${t}-${vp.n}`)); }
+    await page.getByTestId('day-tab-today').click();
+    await page.getByTestId('with-me').getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByTestId('patient-snapshot')).toBeVisible();
+    await page.getByTestId('tab-orders').click();
+    await page.getByTestId('dx-search').fill('knee');
+    found.push(...await scan(page, `orders-${vp.n}`)); await overflow('orders');
+    await page.getByTestId('dx-search').fill('');
+    await page.getByTestId('tab-prescription').click();
+    await page.getByTestId('rx-search').fill('etori');
+    await page.getByTestId('rx-result').first().click();
+    found.push(...await scan(page, `rx-${vp.n}`)); await overflow('rx');
+    const serious = found.filter((x) => x.impact === 'serious' || x.impact === 'critical');
+    expect(serious.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  });
+}
