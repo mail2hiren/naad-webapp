@@ -144,9 +144,14 @@ suggestion is auditable.
 - **A. Foundation:** benchmark harness; streaming capture with consent and
   offline buffer; fact store; review tray; linked evidence; omission check.
   The doctor's consultation moves onto it first.
+  *Status (v0.15.0):* benchmark, fact store, review tray with evidence,
+  left-out check, live listening with the full recording kept for the final
+  note, and the Whisperer ticking itself are built. Still to do: spoken
+  consent as the first turn, offline buffer, the live benchmark run.
 - **B. Doctor complete:** prescription, orders, follow-up, advice and
   certificate drafted from the conversation; voice commands; pre-visit brief
   and Ask the chart from patient memory; medicine reconciliation.
+  The doctor's stories and their order are in `docs/specs/doctor-stories.md`.
 - **C. Languages:** Hindi, Marathi and code-mixed speech, chosen on the
   benchmark; the patient's copy in their language.
 - **D. Reception and physio:** call capture, voice billing, conversational
