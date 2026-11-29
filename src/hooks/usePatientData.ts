@@ -17,7 +17,7 @@ export interface PatientData {
   sessions: TherapySessionRow[];
   vitals: VitalsRow[];
   doctors: PractitionerRow[];
-  hospital: { name: string; address: string | null; city: string | null; contact_phone: string | null } | null;
+  hospital: { name: string; address: string | null; city: string | null; contact_phone: string | null; upi_id?: string | null; upi_payee_name?: string | null } | null;
 }
 
 const empty: PatientData = {

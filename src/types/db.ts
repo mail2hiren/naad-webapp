@@ -180,6 +180,8 @@ export interface BillRow {
   created_by: string | null;
   created_at: string;
   paid_at: string | null;
+  /** UPI reference (UTR) or card slip number for the last payment. */
+  payment_ref?: string | null;
   source?: 'front_desk' | 'pharmacy' | 'ward';
   pharmacy_order_id?: string | null;
 }

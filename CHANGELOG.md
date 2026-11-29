@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-29
+
+### Added
+- **Book from the patient list:** every patient row has **Book**. The booking window now shows the chosen doctor's **week** (free times per day, days off) and, on a tap, the **doctor's day** slot by slot (who is booked, blocked time, gone, free); tap a free slot to book. **Pick on the full calendar** opens the calendar with "Booking for <patient>": any free time tapped there books for that patient.
+- **UPI payments:** at the desk, choosing UPI shows a **QR code for the exact amount** (any UPI app) and takes the UPI reference (UTR), printed on the receipt. In the patient app, bills with money due have **Pay by UPI** (opens the patient's UPI app on a phone, or a QR to scan). Money goes straight to the hospital's own UPI ID: no gateway, no fees; the desk confirms the payment as before. The admin sets the hospital's UPI ID and payee name in Admin › Fees and price list.
+- Proposed migration `supabase/proposed/0023_upi_payments.sql` (needs the owner's go): `organizations.upi_id`, `upi_payee_name`, `bills.payment_ref`, and `set_org_payment_details()` so the admin can set only these fields.
+
 ## [0.11.0] - 2026-11-28
 
 The whole front desk of a clinic or nursing home, in the receptionist's sidebar. Needs migration 0020.
