@@ -421,11 +421,12 @@ export const inventory: InventoryRow[] = [
   { id: 4, org_id: ORG_ID, drug: 'Calcium + Vitamin D3', stock: 2, unit: 'tablets', low: 10, alternates: ['Calcium Citrate 500mg', 'Vitamin D3 60000IU'] },
 ];
 
-export const documents: DocumentRow[] = [
+const docDefaults = { source: 'staff', status: 'filed', visible_to_patient: true, note: null, shared_by: null, shared_at: null } as const;
+export const documents: DocumentRow[] = ([
   { id: 'doc-arjun-1', org_id: ORG_ID, patient_id: 'p-arjun', label: 'report', file_name: 'ER_ECG_report.pdf', storage_path: 'demo/ER_ECG_report.pdf', content_type: 'application/pdf', size_bytes: 184320, uploaded_by: 'Sunita Kulkarni', uploaded_at: '2026-08-29T03:20:00Z' },
   { id: 'doc-arjun-2', org_id: ORG_ID, patient_id: 'p-arjun', label: 'report', file_name: 'ER_discharge_summary.pdf', storage_path: 'demo/ER_discharge_summary.pdf', content_type: 'application/pdf', size_bytes: 96256, uploaded_by: 'Sunita Kulkarni', uploaded_at: '2026-08-29T03:21:00Z' },
   { id: 'doc-farah-1', org_id: ORG_ID, patient_id: 'p-farah', label: 'report', file_name: 'CBC_and_lipid_panel.pdf', storage_path: 'demo/CBC_and_lipid_panel.pdf', content_type: 'application/pdf', size_bytes: 122880, uploaded_by: 'Sunita Kulkarni', uploaded_at: '2026-08-29T03:25:00Z' },
-];
+] as Omit<DocumentRow, keyof typeof docDefaults>[]).map((d) => ({ ...docDefaults, ...d }));
 
 export const notifications: NotificationRow[] = [
   { id: 'n-1', org_id: ORG_ID, patient_id: 'p-ramesh', practitioner_id: null, type: 'prescription_authorized', message: 'Prescription authorized for Ramesh Iyer', created_at: '2026-08-24T09:30:00Z', read: true, channel: 'inapp' },

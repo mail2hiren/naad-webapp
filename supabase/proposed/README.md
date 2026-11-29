@@ -10,7 +10,7 @@ Naad project (`qerqzzqmpeqeknbnvyec`) → verified live → the file is moved in
 
 | File | What | Status |
 | --- | --- | --- |
-| 0005 | Storage upload policy for patient documents | Waiting (needed with the upload screens) |
+| 0005 | Storage upload policy for patient documents | Superseded by 0027 |
 | 0006 | Seed template for a first real hospital | Superseded by the Super admin console (Phase 2) |
 | 0007 | Platform layer: super admins, platform audit, hospital profile fields | Applied 2026-11-27 as `20261127054343` |
 | 0008 | Departments per hospital | Applied 2026-11-27 as `20261127054404` |
@@ -32,6 +32,7 @@ Naad project (`qerqzzqmpeqeknbnvyec`) → verified live → the file is moved in
 | 0024 | Remove the four "ZZ Smoke Test" patients from org1 (data only) | Applied 2026-11-29 as `20261129090658` |
 | 0025 | Ambient fact store: sessions, turns, facts with evidence, AI drafts (Phase A) | Applied 2026-11-29 as `20261129151013` |
 | 0026 | Demo data: realistic history for Meera Nair and Deepak Rane (org1), for the History tab | Applied 2026-11-29 as `20261129172901` |
+| 0027 | Documents both ways: real uploads (staff and patient), desk inbox, share with patient | Applied 2026-11-29 as `20261129182410` |
 
 They are kept outside `supabase/migrations/` on purpose, so no tool
 (`supabase db push`, a Supabase GitHub integration) can apply them by accident.

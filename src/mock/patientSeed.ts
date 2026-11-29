@@ -21,6 +21,7 @@ export const labOrders: LabOrderRow[] = [
 const doc = (id: string, patientId: string, label: DocumentRow['label'], file: string, at: string): DocumentRow => ({
   id, org_id: ORG_ID, patient_id: patientId, label, file_name: file, storage_path: `demo/${file}`, content_type: 'application/pdf',
   size_bytes: 120000, uploaded_by: 'Sunita Kulkarni', uploaded_at: at,
+  source: 'staff', status: 'filed', visible_to_patient: true, note: null, shared_by: null, shared_at: null,
 });
 
 export const documents: DocumentRow[] = [

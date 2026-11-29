@@ -31,7 +31,9 @@ test('home shows what needs attention; medicines, reports and vitals are the pat
   await expect(page.getByTestId('pt-lab').filter({ hasText: 'Blood sugar' })).toContainText('Awaiting result');
   await expect(page.getByTestId('pt-lab').filter({ hasText: 'Complete blood count' })).toContainText('Doctor noted');
   await expect(page.getByTestId('pt-vitals')).toContainText('BP 128/80');
-  await expect(page.getByTestId('pt-doc')).toHaveCount(2);
+  // Two the hospital shared, plus the MRI Ramesh sent himself (waiting with the desk).
+  await expect(page.getByTestId('pt-docs').getByTestId('doc-row')).toHaveCount(3);
+  await expect(page.getByTestId('pt-docs')).toContainText('With the front desk');
   // Nobody else's data: Kavita's MRI is not here.
   await expect(page.getByText('MRI, lower back')).toHaveCount(0);
 });

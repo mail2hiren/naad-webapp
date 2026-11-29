@@ -8,21 +8,25 @@ import { Btn, Card, Pill, inputCls } from '../ui';
 import { LineChart } from '../LineChart';
 import { useClinic } from '../../context/ClinicContext';
 import { usePatientRecord } from '../../hooks/usePatientRecord';
+import { useOrgTable } from '../../hooks/useOrgTable';
 import { askChart, brief, medicineCourse, sinceLast, timeline, trends, type Answer, type HistoryInput } from '../../lib/patientHistory';
-import type { PatientRow } from '../../types/db';
+import type { LabOrderRow, PatientRow } from '../../types/db';
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const short = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
 /** The patient's record as history input. */
 function useHistoryInput(patient: PatientRow, now: Date): HistoryInput {
-  const { encounters, prescriptions, practitioners } = useClinic();
+  const { orgId, encounters, prescriptions, practitioners } = useClinic();
   const { extras } = usePatientRecord(patient.id);
+  // Results live, so one the doctor adds from a document shows at once.
+  const { rows: orgLabs } = useOrgTable<LabOrderRow>('lab_orders', orgId);
+  const labs = useMemo(() => orgLabs.filter((l) => l.patient_id === patient.id), [orgLabs, patient.id]);
   return useMemo(() => ({
-    patient, encounters, prescriptions, labs: extras.labOrders, vitals: extras.vitals, sessions: extras.sessions,
+    patient, encounters, prescriptions, labs, vitals: extras.vitals, sessions: extras.sessions,
     doctorName: (id: string | null) => practitioners.find((p) => p.id === id)?.name ?? 'a colleague',
     now,
-  }), [patient, encounters, prescriptions, extras, practitioners, now]);
+  }), [patient, encounters, prescriptions, labs, extras, practitioners, now]);
 }
 
 export function PatientHistory({ patient, now }: { patient: PatientRow; now: Date }) {

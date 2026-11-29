@@ -5,6 +5,21 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-30
+
+Documents both ways: real files, sent by patients and by the hospital. No AI reads documents: the doctor reads them and decides what goes in the record.
+
+### Added
+- **Patient app, "Send a report to the hospital":** take a photo or choose photos or PDFs (up to 10 MB each), add a note ("MRI from last month"), send. It shows as "With the front desk" until filed. The patient opens documents the hospital shared with them and the ones they sent.
+- **Front desk, "From patients" inbox** (top of Patients, live): open the report, check it is the right patient, pick the kind, add a note for the doctor, **File into record**.
+- **Front desk, patient record → Tests & documents:** every document opens; **Take a photo** or **Choose photos or PDF** to add one; each hospital document is **Staff only** until someone taps **Show to patient** (and can be hidden again). The walk-in desk's drop zone now uploads the real file (the old "+ X-Ray / + MRI / + Blood Report" placeholders are gone).
+- **Doctor's chart:** documents update live, marked "From patient"; tapping one opens the real file. **Add a result from this document** (surgeons): the doctor types the test and the result as written; it is saved as a reviewed result, linked to the document and marked as entered by the doctor, and shows at once in History, trends, Ask the chart and the patient's app.
+- Every add, file, share and result-from-document is written to the audit log.
+
+### Changed
+- Migration `20261129182410_documents_both_ways` (0027), applied with the owner's go: documents record who sent them (staff or patient), whether they are filed, and whether the patient can see them; a patient can send only into their own record and folder; staff only into their own hospital's; a document's file and whose record it is cannot be changed afterwards; patients open only files shared with them or sent by them; photos and PDFs only, 10 MB each. Replaces proposal 0005.
+- Until this release is live, the old desk "attach" could not save (its placeholder paths are refused by the new rules).
+
 ## [0.17.0] - 2026-11-29
 
 Doctor complete, part 2: **patient history and memory** (`docs/specs/doctor-stories.md` §2). No database change, no AI cost.
