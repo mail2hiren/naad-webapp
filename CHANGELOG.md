@@ -20,6 +20,9 @@ Doctor complete, part 2: **patient history and memory** (`docs/specs/doctor-stor
 - **Before you start** now opens with the same two-line brief.
 - Demo: Meera Nair has six months of history (three visits, a medicine switch, vitamin D replaced, BP treated, an X-ray).
 
+### Changed
+- Data change `20261129172901_demo_patient_history` (0026), applied with the owner's go: on the live demo hospital, Meera Nair gets three earlier visits (May, Aug, Oct 2026) with the medicine switch, vitamin D and BP history, and Deepak Rane two visits before his knee replacement and a review after it, with his X-ray, HbA1c and blood count (also visible in his patient app). Rows only added; every id contains "h26" so they can be removed.
+
 ### Not yet
 - Asking the chart by voice: it will use Naad's own speech service (the browser's built-in voice typing sends audio to Google, so it is not used for patient questions).
 
