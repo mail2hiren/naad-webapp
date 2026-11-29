@@ -7,7 +7,7 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [0.15.0] - 2026-11-29
 
-Live consult (ambient-first, Phase A). Needs the new `live-listen` function deployed (owner's go); until then recording works exactly as before and the live view says it is not available.
+Live consult (ambient-first, Phase A). The `live-listen` function was deployed on 2026-11-29 with the owner's go; if live listening cannot connect, recording works exactly as before and the live view says it is not available.
 
 ### Added
 - **Live listening:** while recording, the conversation appears on screen as it is spoken ("You" and "Patient"), marked provisional. The phone shares one microphone between the recording and the live stream, and the screen is kept awake while recording. The final note and facts are still made from the full recording when the doctor stops, so a network drop loses nothing.
@@ -22,6 +22,11 @@ Live consult (ambient-first, Phase A). Needs the new `live-listen` function depl
 
 ### Cost
 - Live listening adds about 1¢ per minute for live speech-to-text with speaker labels (Deepgram streaming list price, promo) and well under 1¢ per check for the question ticks; the full-recording transcription and final facts are unchanged.
+
+## [0.14.1] - 2026-11-29
+
+### Added
+- **"A new version of Naad is ready — Refresh"**: a tab left open across a release now says so, instead of quietly running the old screens (found when v0.14.0 did not show up in a tab opened before the release). It checks when the tab comes back into view and every 5 minutes, also catches a screen that fails to open because its old file was replaced, and never reloads by itself, so nobody loses what they are typing. Rules in `src/lib/appVersion.ts`.
 
 ## [0.14.0] - 2026-11-29
 
