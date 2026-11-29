@@ -1,0 +1,495 @@
+<title>Naad Ambient Blueprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a single reading column of three large figures, each with its claim as caption; tables for what is stored and what gets built when. */
+:root {
+  --bg: #f5f8f7;
+  --surface: #ffffff;
+  --ink: #12211f;
+  --ink-soft: #46595a;
+  --line: #c9d6d4;
+  --accent: #0b7a70;      /* Naad teal: the human approval boundary */
+  --accent-soft: #e1f1ef;
+  --ai: #5b5fd6;          /* indigo: what the AI does */
+  --ai-soft: #ebebfb;
+  --warn: #a15c07;
+  --warn-soft: #fbf0e0;
+  --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1213; --surface: #121c1d; --ink: #e6efed; --ink-soft: #a8bab8; --line: #2c3c3d;
+    --accent: #5ed6c8; --accent-soft: #123331; --ai: #a3a6ff; --ai-soft: #1e2140; --warn: #f0c36b; --warn-soft: #33270f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1213; --surface: #121c1d; --ink: #e6efed; --ink-soft: #a8bab8; --line: #2c3c3d;
+  --accent: #5ed6c8; --accent-soft: #123331; --ai: #a3a6ff; --ai-soft: #1e2140; --warn: #f0c36b; --warn-soft: #33270f;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 64px; }
+header { max-width: 70ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 8px 0 12px; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 24px; margin: 0 0 6px; text-wrap: balance; }
+p { margin: 0 0 12px; max-width: 70ch; }
+.lede { font-size: 17px; color: var(--ink-soft); }
+.rules { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.rules li { border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 13px; background: var(--surface); }
+section { margin-top: 48px; }
+figure { margin: 16px 0 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; height: auto; min-width: 760px; color: var(--ink); }
+figcaption { margin-top: 12px; font-size: 14px; color: var(--ink-soft); max-width: 75ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
+.key { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; border: 1.5px solid; }
+.key.ai { background: var(--ai-soft); border-color: var(--ai); }
+.key.human { background: var(--accent-soft); border-color: var(--accent); }
+.key.check { background: var(--warn-soft); border-color: var(--warn); }
+.key.store { background: var(--surface); border-color: var(--ink-soft); }
+
+/* SVG styling through classes so both themes work */
+.n rect, .n circle { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.n.ai rect { fill: var(--ai-soft); stroke: var(--ai); }
+.n.human rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+.n.check rect { fill: var(--warn-soft); stroke: var(--warn); }
+.n.store rect { fill: var(--surface); stroke: var(--ink-soft); stroke-width: 2; }
+.t { fill: var(--ink); font-family: var(--font-body); font-size: 13px; }
+.th { fill: var(--ink); font-family: var(--font-display); font-size: 15px; font-weight: 700; }
+.ts { fill: var(--ink-soft); font-family: var(--font-body); font-size: 12px; }
+.tm { fill: var(--ink-soft); font-family: var(--font-mono); font-size: 11px; letter-spacing: .04em; }
+.ta { fill: var(--accent); font-family: var(--font-body); font-size: 12px; font-weight: 600; }
+.e { stroke: var(--ink-soft); stroke-width: 1.6; fill: none; }
+.e.ai { stroke: var(--ai); }
+.e.human { stroke: var(--accent); stroke-width: 2.2; }
+.e.dash { stroke-dasharray: 5 4; }
+.boundary { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; }
+.lane { fill: var(--bg); stroke: var(--line); }
+.lane.alt { fill: var(--surface); }
+.ah { fill: var(--ink-soft); }
+.ah.ai { fill: var(--ai); }
+.ah.human { fill: var(--accent); }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; margin-top: 12px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); font-weight: 500; }
+tr:last-child td { border-bottom: 0; }
+code { font-family: var(--font-mono); font-size: 13px; }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--ai-soft); color: var(--ink); border: 1px solid var(--ai); white-space: nowrap; }
+.phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.phase b { font-family: var(--font-display); font-size: 16px; }
+.phase p { font-size: 14px; color: var(--ink-soft); margin: 6px 0 0; }
+footer { margin-top: 48px; font-size: 13px; color: var(--ink-soft); }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Naad · ambient-first design</div>
+  <h1>How Naad listens, drafts and remembers</h1>
+  <p class="lede">One listening engine sits under every role in the hospital. People talk to patients and to each other; Naad turns what was said into facts with evidence, drafts the paperwork, and saves nothing until a person approves it. Approved facts become the patient's memory, which every role then reads.</p>
+  <ul class="rules" aria-label="Rules that never change">
+    <li>Live microphone is the core</li>
+    <li>The AI never writes the diagnosis or examination</li>
+    <li>A named person approves before anything is saved</li>
+    <li>Every AI line links to what was said</li>
+    <li>Typing always works</li>
+  </ul>
+</header>
+
+<section aria-labelledby="f1">
+  <h2 id="f1">1. From voice to an approved record</h2>
+  <p>Every role uses the same seven steps. The dotted green line is the most important part of the picture: everything to its left is a draft; nothing crosses it without a person.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1060 420" role="img" aria-label="Audio is captured with consent, transcribed with speakers, turned into facts with evidence, drafted into actions, checked for safety, approved by a person in the review tray, and only then saved into the patient's memory, which feeds the next visit and teaches the drafts.">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="a1ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah ai" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="a1h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah human" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+
+      <!-- arc: memory back into the visit -->
+      <path class="e dash" d="M960,120 C960,30 450,30 450,120" marker-end="url(#a1)"/>
+      <text class="ts" x="705" y="44" text-anchor="middle">history in context: pre-visit brief, Ask the chart, reconciliation</text>
+
+      <!-- row of steps -->
+      <g class="n"><rect x="20" y="120" width="130" height="90" rx="12"/>
+        <text class="th" x="85" y="150" text-anchor="middle">1 Capture</text>
+        <text class="ts" x="85" y="172" text-anchor="middle">phone · tablet · room mic</text>
+        <text class="ts" x="85" y="190" text-anchor="middle">voice consent, offline buffer</text></g>
+      <g class="n ai"><rect x="185" y="120" width="130" height="90" rx="12"/>
+        <text class="th" x="250" y="150" text-anchor="middle">2 Hear</text>
+        <text class="ts" x="250" y="172" text-anchor="middle">live text, who spoke</text>
+        <text class="ts" x="250" y="190" text-anchor="middle">Hindi · Marathi · English</text></g>
+      <g class="n ai"><rect x="350" y="120" width="140" height="90" rx="12"/>
+        <text class="th" x="420" y="150" text-anchor="middle">3 Understand</text>
+        <text class="ts" x="420" y="172" text-anchor="middle">facts, each with speaker,</text>
+        <text class="ts" x="420" y="190" text-anchor="middle">time and exact words</text></g>
+      <g class="n ai"><rect x="525" y="120" width="140" height="90" rx="12"/>
+        <text class="th" x="595" y="150" text-anchor="middle">4 Draft</text>
+        <text class="ts" x="595" y="172" text-anchor="middle">note · Rx · tests · bill</text>
+        <text class="ts" x="595" y="190" text-anchor="middle">booking · advice · letters</text></g>
+      <g class="n human"><rect x="715" y="120" width="150" height="90" rx="12"/>
+        <text class="th" x="790" y="150" text-anchor="middle">6 Review tray</text>
+        <text class="ts" x="790" y="172" text-anchor="middle">approve · edit · reject</text>
+        <text class="ts" x="790" y="190" text-anchor="middle">one tap per draft</text></g>
+      <g class="n store"><rect x="900" y="120" width="140" height="90" rx="12"/>
+        <text class="th" x="970" y="150" text-anchor="middle">7 Remember</text>
+        <text class="ts" x="970" y="172" text-anchor="middle">patient memory:</text>
+        <text class="ts" x="970" y="190" text-anchor="middle">problems · meds · allergies</text></g>
+
+      <!-- main arrows -->
+      <line class="e" x1="150" y1="165" x2="182" y2="165" marker-end="url(#a1)"/>
+      <text class="tm" x="166" y="232" text-anchor="middle">audio</text>
+      <line class="e ai" x1="315" y1="165" x2="347" y2="165" marker-end="url(#a1ai)"/>
+      <text class="tm" x="331" y="232" text-anchor="middle">words</text>
+      <line class="e ai" x1="490" y1="165" x2="522" y2="165" marker-end="url(#a1ai)"/>
+      <text class="tm" x="506" y="232" text-anchor="middle">facts</text>
+      <line class="e ai" x1="665" y1="165" x2="712" y2="165" marker-end="url(#a1ai)"/>
+      <text class="tm" x="688" y="232" text-anchor="middle">drafts</text>
+      <line class="e human" x1="865" y1="165" x2="897" y2="165" marker-end="url(#a1h)"/>
+      <text class="tm" x="881" y="232" text-anchor="middle">approved</text>
+
+      <!-- approval boundary -->
+      <line class="boundary" x1="882" y1="70" x2="882" y2="400"/>
+      <text class="ta" x="890" y="396">nothing saved, sent or billed before this line</text>
+
+      <!-- check -->
+      <g class="n check"><rect x="525" y="290" width="340" height="80" rx="12"/>
+        <text class="th" x="695" y="318" text-anchor="middle">5 Check</text>
+        <text class="ts" x="695" y="340" text-anchor="middle">evidence links · left-out facts · contradictions</text>
+        <text class="ts" x="695" y="358" text-anchor="middle">danger signs · dose, allergy and interaction</text></g>
+      <path class="e" d="M595,210 L595,287" marker-end="url(#a1)"/>
+      <text class="tm" x="602" y="262">every draft</text>
+      <path class="e" d="M790,287 L790,213" marker-end="url(#a1)"/>
+      <text class="tm" x="797" y="262">warnings first</text>
+
+      <!-- learn -->
+      <g class="n ai"><rect x="185" y="290" width="305" height="80" rx="12"/>
+        <text class="th" x="337" y="318" text-anchor="middle">Learn</text>
+        <text class="ts" x="337" y="340" text-anchor="middle">each doctor's style and favourites,</text>
+        <text class="ts" x="337" y="358" text-anchor="middle">specialty packs, the Hinglish benchmark</text></g>
+      <path class="e dash" d="M745,210 C745,250 520,250 470,287" marker-end="url(#a1)"/>
+      <text class="tm" x="640" y="246" text-anchor="middle">your edits</text>
+      <path class="e ai dash" d="M440,290 L560,213" marker-end="url(#a1ai)"/>
+      <text class="tm" x="458" y="276">better drafts</text>
+    </svg>
+    </div>
+    <figcaption>Steps 2 to 5 are the AI's work and are only ever drafts. The review tray is the single place a person turns a draft into a record, and every warning from step 5 is shown there first. Approved facts flow back as history for the next visit; edits teach the drafts.</figcaption>
+    <div class="legend"><span><i class="key ai"></i>AI drafts</span><span><i class="key check"></i>safety checks</span><span><i class="key human"></i>a person decides</span><span><i class="key store"></i>the patient's record</span></div>
+  </figure>
+</section>
+
+<section aria-labelledby="f2">
+  <h2 id="f2">2. One record, every role</h2>
+  <p>Each person speaks into the same engine and reads from the same record. No role re-types what another role already said.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1060 600" role="img" aria-label="Eight roles around one patient record. Each role speaks into the engine and gets back drafts to approve and the parts of the record it needs: reception, doctor, physiotherapist, patient app on the left; nurse, pharmacy, lab and owner on the right.">
+      <defs>
+        <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <!-- engine ring and record -->
+      <g class="n ai"><rect x="370" y="170" width="320" height="260" rx="24"/></g>
+      <text class="tm" x="530" y="196" text-anchor="middle">NAAD ENGINE · hear → understand → draft → check</text>
+      <g class="n store"><rect x="410" y="215" width="240" height="185" rx="16"/>
+        <text class="th" x="530" y="245" text-anchor="middle">Patient record</text>
+        <text class="ts" x="530" y="270" text-anchor="middle">history and problem list</text>
+        <text class="ts" x="530" y="290" text-anchor="middle">medicines and allergies</text>
+        <text class="ts" x="530" y="310" text-anchor="middle">visits, notes, results</text>
+        <text class="ts" x="530" y="330" text-anchor="middle">bills, packages, claims</text>
+        <text class="ts" x="530" y="350" text-anchor="middle">every fact links to its words</text>
+        <text class="ta" x="530" y="380" text-anchor="middle">written only after approval</text></g>
+
+      <!-- left roles -->
+      <g class="n"><rect x="20" y="20" width="270" height="110" rx="12"/>
+        <text class="th" x="36" y="46">Front desk</text>
+        <text class="t" x="36" y="70">Says: walk-in talk, phone calls,</text>
+        <text class="t" x="36" y="88">"add X-ray, paid by UPI"</text>
+        <text class="ts" x="36" y="112">Gets: registration, booking, bill</text></g>
+      <g class="n"><rect x="20" y="160" width="270" height="110" rx="12"/>
+        <text class="th" x="36" y="186">Doctor</text>
+        <text class="t" x="36" y="210">Says: the consultation,</text>
+        <text class="t" x="36" y="228">"order knee X-ray", ward rounds</text>
+        <text class="ts" x="36" y="252">Gets: brief, note, Rx, orders</text></g>
+      <g class="n"><rect x="20" y="300" width="270" height="110" rx="12"/>
+        <text class="th" x="36" y="326">Physiotherapist</text>
+        <text class="t" x="36" y="350">Says: the session, "knee flexion</text>
+        <text class="t" x="36" y="368">95 degrees, pain 4 of 10"</text>
+        <text class="ts" x="36" y="392">Gets: session record, scores, plan</text></g>
+      <g class="n"><rect x="20" y="440" width="270" height="110" rx="12"/>
+        <text class="th" x="36" y="466">Patient (app)</text>
+        <text class="t" x="36" y="490">Says: symptoms, "did my exercises",</text>
+        <text class="t" x="36" y="508">questions, in their own language</text>
+        <text class="ts" x="36" y="532">Gets: instructions, reports, queue</text></g>
+
+      <!-- right roles -->
+      <g class="n"><rect x="770" y="20" width="270" height="110" rx="12"/>
+        <text class="th" x="786" y="46">Nurse</text>
+        <text class="t" x="786" y="70">Says: "BP 130 by 80, gave</text>
+        <text class="t" x="786" y="88">paracetamol 650", handover</text>
+        <text class="ts" x="786" y="112">Gets: chart, due medicines</text></g>
+      <g class="n"><rect x="770" y="160" width="270" height="110" rx="12"/>
+        <text class="th" x="786" y="186">Pharmacy</text>
+        <text class="t" x="786" y="210">Says: counselling, "substitute</text>
+        <text class="t" x="786" y="228">brand X", supplier invoice</text>
+        <text class="ts" x="786" y="252">Gets: approved Rx, stock, bill</text></g>
+      <g class="n"><rect x="770" y="300" width="270" height="110" rx="12"/>
+        <text class="th" x="786" y="326">Lab</text>
+        <text class="t" x="786" y="350">Says: results read aloud</text>
+        <text class="t" x="786" y="368">or a photo of the report</text>
+        <text class="ts" x="786" y="392">Gets: orders, normal ranges</text></g>
+      <g class="n"><rect x="770" y="440" width="270" height="110" rx="12"/>
+        <text class="th" x="786" y="466">Owner and admin</text>
+        <text class="t" x="786" y="490">Says: "how much did we collect,</text>
+        <text class="t" x="786" y="508">who ran late this week?"</text>
+        <text class="ts" x="786" y="532">Gets: answers with the numbers</text></g>
+
+      <!-- connectors: voice in (solid) to engine edge -->
+      <path class="e" d="M290,75 C340,75 340,200 368,215" marker-end="url(#a2)"/>
+      <path class="e" d="M290,215 L368,250" marker-end="url(#a2)"/>
+      <path class="e" d="M290,355 L368,350" marker-end="url(#a2)"/>
+      <path class="e" d="M290,495 C340,495 340,410 368,395" marker-end="url(#a2)"/>
+      <path class="e" d="M770,75 C720,75 720,200 692,215" marker-end="url(#a2)"/>
+      <path class="e" d="M770,215 L692,250" marker-end="url(#a2)"/>
+      <path class="e" d="M770,355 L692,350" marker-end="url(#a2)"/>
+      <path class="e" d="M770,495 C720,495 720,410 692,395" marker-end="url(#a2)"/>
+      <text class="tm" x="330" y="580" text-anchor="middle">voice in</text>
+      <text class="tm" x="730" y="580" text-anchor="middle">voice in</text>
+      <text class="ts" x="530" y="470" text-anchor="middle">drafts go back to whoever spoke, for approval</text>
+      <text class="ts" x="530" y="490" text-anchor="middle">each role sees only the parts of the record it needs</text>
+    </svg>
+    </div>
+    <figcaption>Eight roles, one record. What a person says becomes drafts they approve; what they approve becomes the record everyone else reads. Each role's screen shows only what that role needs, and every change is in the tamper-evident audit log.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="f3">
+  <h2 id="f3">3. One patient's journey, nothing typed twice</h2>
+  <p>Follow one patient with knee pain from the first phone call to the next visit. Each arrow is information handed on automatically.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1120 470" role="img" aria-label="A patient's journey across six lanes: the call becomes a booking; arrival is registered by voice with a token; the consultation drafts the note, prescription, X-ray order and follow-up; pharmacy dispenses and the lab returns the result to the doctor; the bill is paid by UPI; physiotherapy records scores and sends a Hindi home plan; if admitted, the nurse charts by voice and a discharge summary is drafted; the follow-up reminder leads to a pre-visit brief for the next visit.">
+      <defs>
+        <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah ai" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <!-- lanes -->
+      <rect class="lane" x="0" y="20" width="1120" height="70"/><text class="th" x="12" y="60">Patient</text>
+      <rect class="lane alt" x="0" y="90" width="1120" height="70"/><text class="th" x="12" y="130">Front desk</text>
+      <rect class="lane" x="0" y="160" width="1120" height="70"/><text class="th" x="12" y="200">Doctor</text>
+      <rect class="lane alt" x="0" y="230" width="1120" height="70"/><text class="th" x="12" y="262">Pharmacy</text><text class="th" x="12" y="282">and lab</text>
+      <rect class="lane" x="0" y="300" width="1120" height="70"/><text class="th" x="12" y="340">Physio</text>
+      <rect class="lane alt" x="0" y="370" width="1120" height="70"/><text class="th" x="12" y="402">Ward</text><text class="th" x="12" y="422">and nurse</text>
+
+      <!-- steps -->
+      <g class="n"><rect x="120" y="32" width="120" height="46" rx="10"/><text class="t" x="180" y="52" text-anchor="middle">Calls the clinic</text><text class="ts" x="180" y="69" text-anchor="middle">"knee pain, 2 months"</text></g>
+      <g class="n ai"><rect x="120" y="102" width="120" height="46" rx="10"/><text class="t" x="180" y="122" text-anchor="middle">Call → booking</text><text class="ts" x="180" y="139" text-anchor="middle">reason captured</text></g>
+      <g class="n ai"><rect x="270" y="102" width="130" height="46" rx="10"/><text class="t" x="335" y="122" text-anchor="middle">Arrives: voice</text><text class="ts" x="335" y="139" text-anchor="middle">registration, token 4</text></g>
+      <g class="n ai"><rect x="430" y="172" width="150" height="46" rx="10"/><text class="t" x="505" y="192" text-anchor="middle">Consultation drafts</text><text class="ts" x="505" y="209" text-anchor="middle">note · Rx · X-ray · review</text></g>
+      <g class="n human"><rect x="430" y="32" width="150" height="46" rx="10"/><text class="t" x="505" y="52" text-anchor="middle">Instructions</text><text class="ts" x="505" y="69" text-anchor="middle">in Hindi, on the phone</text></g>
+      <g class="n ai"><rect x="610" y="242" width="140" height="46" rx="10"/><text class="t" x="680" y="262" text-anchor="middle">Dispense · X-ray</text><text class="ts" x="680" y="279" text-anchor="middle">result to doctor's inbox</text></g>
+      <g class="n ai"><rect x="610" y="102" width="140" height="46" rx="10"/><text class="t" x="680" y="122" text-anchor="middle">Bill from the visit</text><text class="ts" x="680" y="139" text-anchor="middle">paid by UPI QR</text></g>
+      <g class="n ai"><rect x="780" y="312" width="150" height="46" rx="10"/><text class="t" x="855" y="332" text-anchor="middle">Physio sessions</text><text class="ts" x="855" y="349" text-anchor="middle">scores · Hindi home plan</text></g>
+      <g class="n ai"><rect x="780" y="382" width="150" height="46" rx="10"/><text class="t" x="855" y="402" text-anchor="middle">If admitted: voice</text><text class="ts" x="855" y="419" text-anchor="middle">charting → discharge</text></g>
+      <g class="n ai"><rect x="960" y="102" width="140" height="46" rx="10"/><text class="t" x="1030" y="122" text-anchor="middle">Follow-up call</text><text class="ts" x="1030" y="139" text-anchor="middle">due in 2 weeks</text></g>
+      <g class="n human"><rect x="960" y="172" width="140" height="46" rx="10"/><text class="t" x="1030" y="192" text-anchor="middle">Next visit brief</text><text class="ts" x="1030" y="209" text-anchor="middle">what changed, cited</text></g>
+
+      <!-- flow -->
+      <path class="e ai" d="M180,78 L180,99" marker-end="url(#a3)"/>
+      <path class="e ai" d="M240,125 L267,125" marker-end="url(#a3)"/><text class="tm" x="254" y="162" text-anchor="middle">booking</text>
+      <path class="e ai" d="M400,125 C430,125 430,170 450,170" marker-end="url(#a3)"/><text class="tm" x="438" y="154">token</text>
+      <path class="e ai" d="M505,172 L505,81" marker-end="url(#a3)"/><text class="tm" x="512" y="124">advice</text>
+      <path class="e ai" d="M580,200 C620,200 640,220 660,239" marker-end="url(#a3)"/><text class="tm" x="612" y="232">Rx, order</text>
+      <path class="e ai" d="M580,185 C610,180 640,160 660,151" marker-end="url(#a3)"/><text class="tm" x="590" y="166">bill lines</text>
+      <path class="e ai" d="M750,265 C780,265 790,300 820,309" marker-end="url(#a3)"/><text class="tm" x="760" y="298">referral</text>
+      <path class="e ai dash" d="M690,288 C690,360 760,400 777,402" marker-end="url(#a3)"/><text class="tm" x="700" y="380">admission</text>
+      <path class="e ai" d="M930,335 C960,335 990,200 1010,151" marker-end="url(#a3)"/><text class="tm" x="950" y="268">progress</text>
+      <path class="e ai" d="M1030,148 L1030,169" marker-end="url(#a3)"/>
+    </svg>
+    </div>
+    <figcaption>The reason the patient gave on the phone is still there at the next visit's brief. Each box is a draft someone approves in a tap, and each arrow carries what was already said, so nobody asks the patient the same question twice.</figcaption>
+  </figure>
+</section>
+
+<section aria-labelledby="s4">
+  <h2 id="s4">4. Where each approved draft lands</h2>
+  <p>New tables hold the conversation and the drafts. Once approved, a draft is written into the tables Naad already uses, so every existing screen keeps working.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Draft from the conversation</th><th>Approved by</th><th>Saved into</th><th>Seen next by</th></tr></thead>
+    <tbody>
+      <tr><td>Registration, booking, enquiry, call outcome</td><td>Front desk</td><td><code>patients</code>, <code>appointments</code>, <code>enquiries</code>, <code>patient_contacts</code></td><td>Calendar, doctor's day</td></tr>
+      <tr><td>Clinical note, diagnosis (doctor's own words)</td><td>Doctor (sign-off)</td><td><code>encounters</code></td><td>Next visit brief, patient app summary</td></tr>
+      <tr><td>Prescription</td><td>Doctor</td><td><code>prescriptions</code> → <code>pharmacy_orders</code></td><td>Pharmacy, patient app</td></tr>
+      <tr><td>Tests, follow-up, referral, certificate</td><td>Doctor</td><td><code>lab_orders</code>, <code>follow_ups</code>, <code>referrals</code></td><td>Tests desk, follow-up calls, colleague</td></tr>
+      <tr><td>Bill lines, payment</td><td>Front desk</td><td><code>bills</code></td><td>Day-end cash, owner</td></tr>
+      <tr><td>Session record, outcome scores, home plan</td><td>Physiotherapist</td><td><code>therapy_sessions</code>, <code>physiotherapy_plans</code></td><td>Patient app, doctor</td></tr>
+      <tr><td>Vitals, medicines given, handover</td><td>Nurse</td><td><code>vitals</code> and new nursing tables</td><td>Doctor's ward round</td></tr>
+      <tr><td>New problem, medicine change, allergy</td><td>Doctor or nurse</td><td><code>patient_memory</code> (new)</td><td>Every role's view of the patient</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:12px">New tables, each proposed for your go: <span class="pill">ambient_sessions</span> consent, room, people, language · <span class="pill">ambient_facts</span> fact, speaker, exact words, time, confidence · <span class="pill">ai_actions</span> draft, status, who approved, what they changed · <span class="pill">patient_memory</span> problems, medicines, allergies, each linked to its facts.</p>
+</section>
+
+<section aria-labelledby="s5">
+  <h2 id="s5">5. One voice, many engines</h2>
+  <p>The person sees one simple screen. Behind it, twelve engines each do one job, and a conductor passes every approved fact to the engines that need it. Below, the doctor approves one prescription; six things happen without anyone opening another screen.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1060 470" role="img" aria-label="The doctor approves a prescription. The conductor passes that event to six engines: safety had already checked it, pharmacy receives the order, revenue adds bill lines, messages sends dosing instructions in Hindi, memory updates the medicine list, and flow schedules the follow-up call. Trust logs every step.">
+      <defs>
+        <marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah ai" d="M0,0 L10,5 L0,10 z"/></marker>
+        <marker id="a4h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah human" d="M0,0 L10,5 L0,10 z"/></marker>
+      </defs>
+      <g class="n human"><rect x="380" y="20" width="300" height="64" rx="12"/>
+        <text class="th" x="530" y="46" text-anchor="middle">Doctor taps approve</text>
+        <text class="ts" x="530" y="68" text-anchor="middle">prescription: etoricoxib 90 mg, pantoprazole 40 mg</text></g>
+      <line class="e human" x1="530" y1="84" x2="530" y2="128" marker-end="url(#a4h)"/>
+      <text class="tm" x="540" y="112">event: prescription approved</text>
+      <g class="n ai"><rect x="40" y="132" width="980" height="56" rx="28"/>
+        <text class="th" x="530" y="158" text-anchor="middle">Conductor</text>
+        <text class="ts" x="530" y="177" text-anchor="middle">every approved fact becomes an event; each engine listens only for the events it needs</text></g>
+
+      <!-- engine boxes -->
+      <g class="n check"><rect x="40" y="250" width="150" height="96" rx="12"/><text class="th" x="115" y="276" text-anchor="middle">Safety</text><text class="ts" x="115" y="298" text-anchor="middle">checked allergy, dose,</text><text class="ts" x="115" y="316" text-anchor="middle">two painkillers, stomach</text><text class="ts" x="115" y="334" text-anchor="middle">before approval</text></g>
+      <g class="n"><rect x="208" y="250" width="150" height="96" rx="12"/><text class="th" x="283" y="276" text-anchor="middle">Pharmacy</text><text class="ts" x="283" y="298" text-anchor="middle">order appears with</text><text class="ts" x="283" y="316" text-anchor="middle">batch to pick (earliest</text><text class="ts" x="283" y="334" text-anchor="middle">expiry first)</text></g>
+      <g class="n"><rect x="376" y="250" width="150" height="96" rx="12"/><text class="th" x="451" y="276" text-anchor="middle">Revenue</text><text class="ts" x="451" y="298" text-anchor="middle">bill lines added;</text><text class="ts" x="451" y="316" text-anchor="middle">package or insurance</text><text class="ts" x="451" y="334" text-anchor="middle">applied</text></g>
+      <g class="n"><rect x="544" y="250" width="150" height="96" rx="12"/><text class="th" x="619" y="276" text-anchor="middle">Messages</text><text class="ts" x="619" y="298" text-anchor="middle">"1 tablet after food,</text><text class="ts" x="619" y="316" text-anchor="middle">morning" in Hindi on</text><text class="ts" x="619" y="334" text-anchor="middle">the patient's phone</text></g>
+      <g class="n store"><rect x="712" y="250" width="150" height="96" rx="12"/><text class="th" x="787" y="276" text-anchor="middle">Memory</text><text class="ts" x="787" y="298" text-anchor="middle">medicine list updated</text><text class="ts" x="787" y="316" text-anchor="middle">with start date;</text><text class="ts" x="787" y="334" text-anchor="middle">next brief knows</text></g>
+      <g class="n"><rect x="880" y="250" width="140" height="96" rx="12"/><text class="th" x="950" y="276" text-anchor="middle">Flow</text><text class="ts" x="950" y="298" text-anchor="middle">follow-up in 2 weeks</text><text class="ts" x="950" y="316" text-anchor="middle">goes on the desk's</text><text class="ts" x="950" y="334" text-anchor="middle">call list</text></g>
+      <line class="e ai" x1="115" y1="188" x2="115" y2="247" marker-end="url(#a4)"/>
+      <line class="e ai" x1="283" y1="188" x2="283" y2="247" marker-end="url(#a4)"/>
+      <line class="e ai" x1="451" y1="188" x2="451" y2="247" marker-end="url(#a4)"/>
+      <line class="e ai" x1="619" y1="188" x2="619" y2="247" marker-end="url(#a4)"/>
+      <line class="e ai" x1="787" y1="188" x2="787" y2="247" marker-end="url(#a4)"/>
+      <line class="e ai" x1="950" y1="188" x2="950" y2="247" marker-end="url(#a4)"/>
+      <g class="n"><rect x="40" y="380" width="980" height="56" rx="12"/>
+        <text class="th" x="60" y="413">Trust</text>
+        <text class="ts" x="130" y="413">consent recorded · who did what and when in the tamper-proof log · who opened the record · data rules (DPDP)</text></g>
+    </svg>
+    </div>
+    <figcaption>One approval, six results, zero extra screens. If any engine is down (no internet, no AI budget), the others still work and the missed steps wait in a queue; nothing is lost.</figcaption>
+  </figure>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Engine</th><th>Its one job</th><th>Today in Naad</th></tr></thead>
+    <tbody>
+      <tr><td>Listening</td><td>Speech to text, who spoke, Indian languages, consent, weak networks</td><td>English, record then send</td></tr>
+      <tr><td>Understanding</td><td>Words to facts, each with its evidence</td><td>Form filling per screen</td></tr>
+      <tr><td>Drafting</td><td>Facts to note, prescription, orders, bill, booking, letters</td><td>Note only</td></tr>
+      <tr><td>Safety</td><td>Left-out facts, contradictions, allergy, dose, interactions, danger signs</td><td>Quality check before sign-off; small prescription rules</td></tr>
+      <tr><td>Memory</td><td>The patient's lifelong record, pre-visit brief, Ask the chart</td><td>"Before you start" summary</td></tr>
+      <tr><td>Flow</td><td>Queues, waits, running late, no-show risk, waitlist, next free slot</td><td>Built (calendar, Today)</td></tr>
+      <tr><td>Revenue</td><td>Every clinical event to the bill; packages, deposits, claims, cash</td><td>Built, but bills are made by hand</td></tr>
+      <tr><td>Messages</td><td>Reminders and instructions in the patient's language</td><td>Copy-and-send; WhatsApp needs approval</td></tr>
+      <tr><td>Insight</td><td>Owner asks anything; daily brief; trends</td><td>Fixed reports</td></tr>
+      <tr><td>Vision</td><td>Report and invoice photos; camera joint angles</td><td>Not started</td></tr>
+      <tr><td>Trust</td><td>Consent, access log, audit, retention, data rules</td><td>Audit chain built; access log missing</td></tr>
+      <tr><td>Learning</td><td>Doctor's style, benchmark, quality per release</td><td>Not started</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section aria-labelledby="s6">
+  <h2 id="s6">6. Built for every doctor, not a few</h2>
+  <p>Naad is not tied to orthopaedics. Each specialty is a <b>specialty pack</b>: a bundle of knowledge the engines load when that doctor logs in. Adding a specialty means adding a pack, not rebuilding the app. A hospital switches on the packs it needs, and a doctor can belong to more than one.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>What a pack contains</th><th>Example (paediatrics)</th></tr></thead>
+    <tbody>
+      <tr><td>What to listen for (facts the engine extracts)</td><td>Birth history, feeding, milestones, vaccines due</td></tr>
+      <tr><td>Examination and assessment templates</td><td>Growth: weight, height, head size on growth charts</td></tr>
+      <tr><td>Favourite diagnoses and order sets</td><td>Fever work-up, bronchiolitis, gastroenteritis</td></tr>
+      <tr><td>Safety rules</td><td>Doses by weight; drugs not for children</td></tr>
+      <tr><td>Patient advice and leaflets in Indian languages</td><td>Fever care, oral rehydration, vaccine schedule</td></tr>
+      <tr><td>Checklists for the silent coach</td><td>Danger signs in a child with fever</td></tr>
+      <tr><td>Scores and charts</td><td>WHO growth charts, dehydration score</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:12px">Order of packs: <b>orthopaedics and physiotherapy</b> (deepen what exists), <b>general medicine and diabetes</b> (most Indian clinic visits), <b>paediatrics</b>, <b>obstetrics and gynaecology</b> (pregnancy dates, antenatal visits), <b>cardiology</b>, <b>critical care</b>, then <b>ENT, eye, skin, dental, psychiatry</b>, each needing its own charts (hearing, eye power, skin photos, tooth chart, private notes).</p>
+</section>
+
+<section aria-labelledby="s7">
+  <h2 id="s7">7. Medical vocabulary and knowledge libraries</h2>
+  <p>Medicine has standard vocabularies so that "heart attack", "MI" and "myocardial infarction" are recognised as one thing, and so records can move between hospitals. The engines need these to understand speech, check safety and share records with the national system (ABDM). Today Naad has starter lists; a hospital-grade product needs the full standards below.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Library</th><th>Used for</th><th>Standard and source</th><th>In Naad today</th><th>Cost and access</th></tr></thead>
+    <tbody>
+      <tr><td>Diagnoses</td><td>Diagnosis search, reports, claims</td><td>ICD-10 (WHO), moving to ICD-11</td><td>80 common codes</td><td>Free under WHO terms</td></tr>
+      <tr><td>Clinical terms</td><td>Symptoms, findings, procedures, body parts; what the engine understands</td><td>SNOMED CT, India edition from NRCeS (the national release centre)</td><td>None</td><td>Free for use in India after registering</td></tr>
+      <tr><td>Medicines (Indian brands)</td><td>Prescription search, generic names, strengths, prices</td><td>CDSCO approvals, National List of Essential Medicines, Jan Aushadhi generics; brand data from a licensed database</td><td>38 medicines</td><td>Government lists free; full brand database usually paid</td></tr>
+      <tr><td>Drug interactions and doses</td><td>Safety checks, child and kidney doses, pregnancy</td><td>Licensed clinical drug database</td><td>A few hand-written rules</td><td>Paid; needs your decision</td></tr>
+      <tr><td>Lab tests and normal ranges</td><td>Orders, results, flags by age and sex</td><td>LOINC test codes; ranges per lab</td><td>Test names only</td><td>LOINC free</td></tr>
+      <tr><td>Units</td><td>mg, mmol/L, mmHg written one way</td><td>UCUM</td><td>Free text</td><td>Free</td></tr>
+      <tr><td>Record sharing</td><td>Send and receive records with ABDM</td><td>FHIR R4 profiles published by NRCeS for ABDM</td><td>None</td><td>Free; needs ABDM registration</td></tr>
+      <tr><td>Speech vocabulary</td><td>Hearing drug names and terms correctly in Hinglish</td><td>Naad's own list built from the libraries above, per specialty</td><td>None</td><td>Ours</td></tr>
+      <tr><td>Patient advice</td><td>Instructions in the patient's language</td><td>Naad library, reviewed by clinicians and native speakers</td><td>7 topics, 3 languages</td><td>Ours</td></tr>
+      <tr><td>Exercises</td><td>Physio home programmes</td><td>Naad library with pictures and video, in Indian languages</td><td>30 exercises, text only</td><td>Ours; filming needed</td></tr>
+      <tr><td>Outcome measures</td><td>Pain, back, neck, knee, shoulder scores over time</td><td>NPRS, Oswestry, NDI, QuickDASH, LEFS and others</td><td>Pain score only</td><td>Most free; some (KOOS, FOTO) have licence terms</td></tr>
+      <tr><td>Danger signs and checklists</td><td>Live warnings, silent coach</td><td>Naad library from clinical guidelines, signed off by doctors</td><td>Orthopaedic checklist</td><td>Ours</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section aria-labelledby="s8">
+  <h2 id="s8">8. What a hospital-grade product also needs</h2>
+  <p>These are easy to miss from outside medicine, but hospitals, doctors and regulators will ask about every one of them.</p>
+  <div class="phases">
+    <div class="phase"><b>Clinical safety</b><p>A named clinical safety lead; a list of what could go wrong and how each is prevented; a way for users to report unsafe behaviour; every AI change tested before release.</p></div>
+    <div class="phase"><b>Law and regulation</b><p>NMC prescription format (generic names, registration number). Telemedicine Practice Guidelines 2020. Controlled-drug records. Record keeping as NMC requires. DPDP consent and data rights. Check whether parts of the AI count as a medical device under CDSCO rules.</p></div>
+    <div class="phase"><b>Patient identity</b><p>One patient, one record: finding duplicates, family members sharing a phone, ABHA numbers, children under a parent.</p></div>
+    <div class="phase"><b>Special patients</b><p>Children (doses by weight), pregnancy (unsafe medicines), elderly (falls, many medicines), kidney and liver disease (dose changes), and patients who cannot consent.</p></div>
+    <div class="phase"><b>Reliability</b><p>Backups and a tested restore; a paid production database; uptime monitoring; a downtime plan (paper forms that are typed in later); working offline at the desk.</p></div>
+    <div class="phase"><b>Interoperability</b><p>ABDM (ABHA, sharing records with consent), insurance claims exchange (NHCX), lab machines (HL7), BP and ECG devices, printing on letterheads and thermal printers.</p></div>
+    <div class="phase"><b>Hospital set-up</b><p>Branches, departments, rooms, price lists, staff permissions, templates and letterheads, data import from the old software on day one.</p></div>
+    <div class="phase"><b>People</b><p>Training in each role's language, in-app help, a support line, and a clinical reviewer for every specialty pack (your daughter for physiotherapy).</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="s9">
+  <h2 id="s9">9. How we prove "10× better"</h2>
+  <p>Each role gets numbers we measure from the first pilot, before and after Naad.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Role</th><th>Faster</th><th>Safer</th></tr></thead>
+    <tbody>
+      <tr><td>Doctor</td><td>Typing minutes per patient; minutes from patient leaving to note signed</td><td>Allergy and interaction catches; left-out facts caught before sign-off</td></tr>
+      <tr><td>Front desk</td><td>Seconds per registration, booking and bill</td><td>Duplicate patients avoided; missed charges</td></tr>
+      <tr><td>Physiotherapist</td><td>Minutes to write up a session</td><td>Patients finishing their course; outcome scores improving</td></tr>
+      <tr><td>Nurse</td><td>Charting minutes per shift</td><td>Medicines given on time; abnormal vitals escalated</td></tr>
+      <tr><td>Pharmacy</td><td>Minutes per dispense</td><td>Expired stock dispensed (target zero); substitutions documented</td></tr>
+      <tr><td>Owner</td><td>Hours to month-end figures</td><td>Revenue leakage; no-shows; claim rejections</td></tr>
+      <tr><td>The AI itself</td><td>Words the doctor changes per note</td><td>Missed and invented facts on the Hinglish benchmark, every release</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section aria-labelledby="s10">
+  <h2 id="s10">10. Build order</h2>
+  <div class="phases">
+    <div class="phase"><b>A · Foundation</b><p>Hinglish benchmark; live streaming with consent; fact store; review tray; evidence links; left-out-fact check; the conductor; SNOMED CT and full ICD-10. The doctor's consultation moves first.</p></div>
+    <div class="phase"><b>B · Doctor complete</b><p>Prescription, tests, follow-up, advice and certificates drafted from the conversation; voice commands; pre-visit brief; Ask the chart; medicine reconciliation; NMC-format prescription.</p></div>
+    <div class="phase"><b>C · Languages</b><p>Hindi, Marathi and mixed speech, chosen on the benchmark; speech vocabulary per specialty; the patient's copy in their language.</p></div>
+    <div class="phase"><b>D · Front desk and physio</b><p>Calls to bookings; voice billing; spoken outcome scores; exercise library with pictures; home plans in the patient's language.</p></div>
+    <div class="phase"><b>E · Specialty packs and ward</b><p>General medicine, paediatrics, gynaecology packs; the nurse role; bedside voice charting; ward rounds; discharge summary.</p></div>
+    <div class="phase"><b>F · Everyone else</b><p>Pharmacy, lab, owner questions, patient voice; Vision engine; then ABDM and NHCX when registered.</p></div>
+  </div>
+  <p style="margin-top:12px">Decisions for the owner along the way: a paid production database, a licensed drug and interaction database, WhatsApp Business, an India-hosted speech engine, ABDM registration and its security audit.</p>
+</section>
+
+<footer>Naad by DigiYaan · design for review with the clinical team · paid services and database changes are decided by the owner before they are built.</footer>
+</div>

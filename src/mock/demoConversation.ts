@@ -21,7 +21,7 @@ export const DEMO_TURNS = [
   { speaker: 'clinician', text: 'Kisi dawai se allergy?' },
   { speaker: 'patient', text: 'Haan, penicillin se pura sharir pe rash aa gaya tha.' },
   { speaker: 'clinician', text: 'Knee mein crepitus hai, medial joint line tender hai. Knee ka X-ray karwa lijiye standing AP lateral.' },
-  { speaker: 'clinician', text: 'Etoricoxib 90 ek goli raat ko khane ke baad paanch din, saath mein pantoprazole subah. Do hafte baad X-ray leke aaiye.' },
+  { speaker: 'clinician', text: 'Etoricoxib 90 ek goli raat ko khane ke baad paanch din, saath mein pantoprazole subah. Ice lagaiye din mein teen baar. Do hafte baad X-ray leke aaiye.' },
 ] as const;
 
 const s = 'stated';
@@ -41,6 +41,7 @@ export const DEMO_FACTS = [
   { type: 'order', label: 'knee x-ray', detail: 'standing AP and lateral', turn: 12, quote: 'Knee ka X-ray karwa lijiye standing AP lateral', certainty: s },
   { type: 'prescription', label: 'etoricoxib 90 mg', detail: 'one at night after food, 5 days', turn: 13, quote: 'Etoricoxib 90 ek goli raat ko khane ke baad paanch din', certainty: s },
   { type: 'prescription', label: 'pantoprazole', detail: 'morning', turn: 13, quote: 'pantoprazole subah', certainty: s },
+  { type: 'advice', label: 'ice application', detail: 'three times a day', turn: 13, quote: 'Ice lagaiye din mein teen baar', certainty: s },
   { type: 'follow_up', label: 'review in 2 weeks', detail: 'with the X-ray', turn: 13, quote: 'Do hafte baad X-ray leke aaiye', certainty: s },
   { type: 'symptom', label: 'fever', turn: 1, quote: 'bukhar bhi hai', certainty: s },
 ];

@@ -65,7 +65,8 @@ export function noteText(note: ClinicalNote | null, rx: PrescriptionItem[] | nul
 
 /** Supported facts not rejected and not yet in the note, most serious first. */
 export function gaps(facts: FactRow[], text: string): FactRow[] {
-  const live = facts.filter((f) => f.supported && f.review !== 'rejected');
+  // Handled facts (copied into the note, or turned into an approved or dismissed draft) are not left out.
+  const live = facts.filter((f) => f.supported && f.review !== 'rejected' && !f.inNote);
   const asChecked = live.map((f) => ({ ...f, label: labelOf(f), turn: f.turn_idx, detail: detailOf(f) }) as unknown as CheckedFact & { id: string });
   // leftOut already orders them most serious first.
   const byId = new Map(live.map((f) => [f.id, f]));

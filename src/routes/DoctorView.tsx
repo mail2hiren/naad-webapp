@@ -3,7 +3,7 @@ import { queueStatusLabel } from '../lib/labels';
 import { useAuth } from '../context/AuthContext';
 import { useClinic } from '../context/ClinicContext';
 import { supabase, scriptedAmbient } from '../lib/supabaseClient';
-import { markSeen, startConsult } from '../lib/frontDesk';
+import { markSeen, newId, startConsult } from '../lib/frontDesk';
 import { clinicNow, clinicToday } from '../lib/schedule';
 import { demoExtractionFor } from '../mock/demoExtraction';
 import { useRealAmbientCapture, type ExtractResult } from '../hooks/useRealAmbientCapture';
@@ -19,6 +19,9 @@ import { PatientSnapshot } from '../components/doctor/PatientSnapshot';
 import { OrdersPanel } from '../components/doctor/OrdersPanel';
 import { RxTools } from '../components/doctor/RxTools';
 import { FactsReview } from '../components/doctor/FactsReview';
+import { VisitDrafts, type AnyDraft, type DraftKind } from '../components/doctor/VisitDrafts';
+import { draftsFromFacts, type AdviceDraft, type FollowUpDraft, type RxDraft, type TestDraft } from '../lib/visitDrafts';
+import { addFollowUp } from '../lib/deskActions';
 import { useAmbientFacts, turnsFromDiarized, type FactRow } from '../hooks/useAmbientFacts';
 import { factLine, gaps as factGaps, mustNotMiss, noteSections, noteText } from '../lib/factsNote';
 import { contradictions as factContradictions, parseTranscript, type CheckedFact, type Turn } from '../../supabase/functions/ambient-facts/facts.ts';
@@ -185,6 +188,56 @@ export default function DoctorView() {
     const ids = [...sec.history, ...sec.examination, ...sec.plan].map((f) => f.id);
     factsTray.markInNote(ids);
     if (ids.length) pushToast({ tone: 'ok', title: `${ids.length} facts added to the note`, detail: 'Each one is linked to what was said.' });
+  }
+
+  // "Approve visit": drafts from what the doctor said (prescription, tests, follow-up, advice).
+  const visitDrafts = useMemo(() => draftsFromFacts(factsTray.facts, clinicToday()), [factsTray.facts]);
+  // "Approve all" runs several approvals in a row: each must build on the latest prescription and advice.
+  const rxLatest = useRef<PrescriptionItem[] | null>(null);
+  const adviceLatest = useRef<ClinicalNote['patientAdvice'] | undefined>(undefined);
+  useEffect(() => { rxLatest.current = rxDraft; }, [rxDraft]);
+  useEffect(() => { adviceLatest.current = noteDraft?.patientAdvice; }, [noteDraft]);
+
+  async function approveDraft(kind: DraftKind, d: AnyDraft) {
+    if (!patient || !practitioner) return;
+    if (kind === 'rx') {
+      const r = d as RxDraft;
+      const next = [...(rxLatest.current ?? []), {
+        medicationId: newId('med'), name: r.name, dosage: r.dosage, frequency: r.frequency, duration: r.duration,
+        foodInstruction: r.food, isStockAvailable: true, substitutionApproved: false, price: 0,
+      }];
+      rxLatest.current = next;
+      updateRx(next);
+    } else if (kind === 'test') {
+      const t = d as TestDraft;
+      if (!encounter) return;
+      const { error } = await supabase.from('lab_orders').insert({
+        id: newId('lab'), org_id: orgId, patient_id: patient.id, encounter_id: encounter.id, ordered_by: practitioner.id,
+        test_name: t.name, test_type: t.type, urgency: 'routine', status: 'ordered', notes: null, result_document_id: null,
+        result_summary: null, flagged: false, ordered_at: clinicNow().toISOString(), reviewed_by: null, reviewed_at: null,
+      });
+      if (error) { pushToast({ tone: 'critical', title: 'Could not order', detail: error.message }); return; }
+    } else if (kind === 'followUp') {
+      const f = d as FollowUpDraft;
+      const e = await addFollowUp(orgId, { patientId: patient.id, practitionerId: practitioner.id, dueOn: f.dueOn, reason: f.reason, by: practitioner.name });
+      if (e) { pushToast({ tone: 'critical', title: 'Could not set the follow-up', detail: e }); return; }
+    } else if (kind === 'advice') {
+      const a = d as AdviceDraft;
+      const cur = adviceLatest.current;
+      const next = { lang: cur?.lang ?? 'en' as const, items: [...(cur?.items ?? []), a.text] };
+      adviceLatest.current = next;
+      updateNote({ patientAdvice: next });
+    }
+    const f = factsTray.facts.find((x) => x.id === d.factId);
+    if (f?.review === 'pending') void factsTray.review(d.factId, 'accepted');
+    factsTray.markInNote([d.factId]);
+    await logAudit(`approve-draft-${kind}`, `${patient.name}: ${'name' in d ? d.name : 'text' in d ? d.text : (d as FollowUpDraft).dueOn}`);
+  }
+
+  function dismissDraft(kind: DraftKind, d: AnyDraft) {
+    // The doctor decided not to act on it: it no longer counts as left out.
+    factsTray.markInNote([d.factId]);
+    void logAudit(`dismiss-draft-${kind}`, `${patient?.name ?? ''}: ${d.quote.slice(0, 60)}`);
   }
 
   /** Sign-off stops if an allergy, danger sign, medicine or order was said but is not in the note. */
@@ -921,6 +974,17 @@ export default function DoctorView() {
                       contradictions={factConflicts}
                       onReview={(id, r, edits) => { void factsTray.review(id, r, edits); }}
                       onAddToNote={() => addFactsToNote()}
+                    />
+                  )}
+
+                  {encounter && factsTray.status === 'ready' && patient && (
+                    <VisitDrafts
+                      drafts={visitDrafts}
+                      allergies={patient.allergies ?? []}
+                      currentRx={rxDraft ?? []}
+                      canOrderTests={practitioner?.role === 'surgeon'}
+                      onApprove={approveDraft}
+                      onDismiss={dismissDraft}
                     />
                   )}
 

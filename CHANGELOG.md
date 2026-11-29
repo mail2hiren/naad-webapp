@@ -5,6 +5,23 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-29
+
+Doctor complete, part 1: **Approve visit** (`docs/specs/doctor-stories.md` §4). No database change, no new function.
+
+### Added
+- **Ready to approve:** after a recording, what the doctor *said* becomes drafts, each showing the words it came from ("You said: …"):
+  - **prescription lines**: medicine matched to the hospital's list, strength, schedule (1-0-1), days and food timing worked out from English or Hindi ("raat ko", "paanch din", "khali pet"), with allergy and interaction warnings; a medicine not in the list is flagged to check;
+  - **tests**: matched to the test list (a shoulder X-ray is never taken for a knee X-ray);
+  - **follow-up**: the date worked out ("do hafte baad" → in 14 days), sent to the desk's follow-up list;
+  - **advice** for the patient.
+  - **Approve** or **Not now** on each, or **Approve all**. Only facts verified against the words and spoken by the clinician are used; rejected facts never become drafts. Every approval and dismissal is written to the audit log.
+- `docs/specs/doctor-stories.md`: the doctor's day as user stories (before clinic, at the door, during, closing the visit, after, between visits, ward and surgery, over time), each marked built, partly built or missing, with the build order. The ambient-first design (`docs/specs/ambient-first.md`) records Phase A's status and links to it.
+
+### Changed
+- An approved or deliberately dismissed draft no longer counts as "left out" at sign-off.
+- The test list lives in `src/lib/tests.ts`, shared by Diagnosis & orders and the drafts.
+
 ## [0.15.0] - 2026-11-29
 
 Live consult (ambient-first, Phase A). The `live-listen` function was deployed on 2026-11-29 with the owner's go; if live listening cannot connect, recording works exactly as before and the live view says it is not available.

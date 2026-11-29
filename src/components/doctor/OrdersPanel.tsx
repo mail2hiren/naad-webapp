@@ -12,16 +12,9 @@ import { addDays, clinicNow, clinicToday, parseDay } from '../../lib/schedule';
 import { searchIcd } from '../../lib/icd10';
 import { ADVICE, LANG_LABEL, adviceText, type Lang } from '../../lib/advice';
 import type { ClinicalNote, EncounterRow, LabOrderRow, PatientRow } from '../../types/db';
+import { TEST_CATALOGUE } from '../../lib/tests';
 
-const TESTS: { name: string; type: LabOrderRow['test_type'] }[] = [
-  { name: 'X-ray, knee (AP and lateral)', type: 'xray' }, { name: 'X-ray, lumbar spine (AP and lateral)', type: 'xray' },
-  { name: 'X-ray, cervical spine', type: 'xray' }, { name: 'X-ray, shoulder', type: 'xray' }, { name: 'X-ray, chest PA', type: 'xray' },
-  { name: 'MRI, lumbar spine', type: 'mri' }, { name: 'MRI, knee', type: 'mri' }, { name: 'MRI, shoulder', type: 'mri' }, { name: 'CT, brain', type: 'ct' },
-  { name: 'Complete blood count', type: 'blood' }, { name: 'ESR and CRP', type: 'blood' }, { name: 'HbA1c', type: 'blood' },
-  { name: 'Blood sugar, fasting', type: 'blood' }, { name: 'Lipid profile', type: 'blood' }, { name: 'Kidney function (urea, creatinine)', type: 'blood' },
-  { name: 'Liver function', type: 'blood' }, { name: 'Vitamin D and B12', type: 'blood' }, { name: 'Uric acid', type: 'blood' },
-  { name: 'Thyroid (TSH)', type: 'blood' }, { name: 'RA factor and anti-CCP', type: 'blood' }, { name: 'Urine routine', type: 'urine' }, { name: 'ECG', type: 'other' },
-];
+const TESTS = TEST_CATALOGUE;
 
 /**
  * The consult's orders: the diagnosis (the doctor's own, by ICD-10), tests,
