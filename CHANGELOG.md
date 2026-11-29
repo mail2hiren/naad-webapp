@@ -5,6 +5,11 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-11-29
+
+### Added
+- **"A new version of Naad is ready — Refresh"**: a tab left open across a release now says so, instead of quietly running the old screens (found when v0.14.0 did not show up in a tab opened before the release). It checks when the tab comes back into view and every 5 minutes, also catches a screen that fails to open because its old file was replaced, and never reloads by itself, so nobody loses what they are typing. Rules in `src/lib/appVersion.ts`.
+
 ## [0.14.0] - 2026-11-29
 
 Ambient-first, Phase A part 1 (`docs/specs/ambient-first.md`). The `ambient-facts` function was deployed on 2026-11-29 with the owner's go (version 1, sign-in required); the tray appears on the live site once this release is merged.
