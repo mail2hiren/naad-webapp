@@ -5,6 +5,12 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-11-29
+
+### Fixed
+- The booking window opens on the doctor's first day with a free time (it opened on the past week on a Sunday or a full day); changing the doctor does the same.
+- The "Doctor's day" switch is now "Whole day" and no longer wraps in the booking window.
+
 ## [0.12.0] - 2026-11-29
 
 ### Added

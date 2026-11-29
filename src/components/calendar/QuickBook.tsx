@@ -29,7 +29,13 @@ export function QuickBook({ init, onClose, onBooked, onPickOnCalendar }: {
   const [patient, setPatient] = useState<PatientRow | null>(init.patient ?? null);
   const [docId, setDocId] = useState(init.practitionerId ?? clinicians[0]?.id ?? '');
   const doc = clinicians.find((c) => c.id === docId);
-  const [day, setDay] = useState(init.start ? dayKey(init.start) : init.day);
+  // With no time chosen yet, open on the doctor's first day with a free time
+  // (a Sunday or a full day would otherwise open on nothing to book).
+  const [day, setDay] = useState(() => {
+    if (init.start) return dayKey(init.start);
+    const d0 = clinicians.find((c) => c.id === (init.practitionerId ?? clinicians[0]?.id));
+    return d0 ? firstOpenDay(d0, init.day) : init.day;
+  });
   const [visit, setVisit] = useState<VisitType>(doc?.role === 'physio' ? 'therapy' : 'consultation');
   const [minutes, setMinutes] = useState(doc ? visitMinutes(doc, doc.role === 'physio' ? 'therapy' : 'consultation') : 15);
   const [time, setTime] = useState(init.start ? `${String(init.start.getHours()).padStart(2, '0')}:${String(init.start.getMinutes()).padStart(2, '0')}` : '');
@@ -55,10 +61,20 @@ export function QuickBook({ init, onClose, onBooked, onPickOnCalendar }: {
   const risk = patient ? noShowRisk(appointments, patient.id, now) : null;
   const sameDay = patient ? appointments.find((a) => a.patient_id === patient.id && onDay(a, day) && (a.status === 'scheduled' || a.status === 'checked_in' || a.status === 'requested')) : undefined;
 
+  /** The first day from `from` (within two weeks) on which this doctor has a free time. */
+  function firstOpenDay(d: NonNullable<typeof doc>, from: string): string {
+    for (let i = 0; i < 14; i += 1) {
+      const k = addDays(from, i);
+      if (freeSlots(d, k, appointments, now).some((sl) => !blockAt(blocks, d.id, sl.start, sl.minutes))) return k;
+    }
+    return from;
+  }
+
   function pickDoctor(id: string) {
     const d = clinicians.find((c) => c.id === id);
     setDocId(id);
     setTime('');
+    if (d) setDay(firstOpenDay(d, day));
     const v: VisitType = d?.role === 'physio' ? 'therapy' : 'consultation';
     setVisit(v);
     if (d) setMinutes(visitMinutes(d, v));
@@ -174,7 +190,7 @@ export function QuickBook({ init, onClose, onBooked, onPickOnCalendar }: {
             <span className="inline-flex rounded-lg border border-line-strong p-0.5" role="group" aria-label="Show">
               {(['free', 'day'] as const).map((m) => (
                 <button key={m} type="button" aria-pressed={show === m} data-testid={`bk-show-${m}`} onClick={() => setShow(m)}
-                  className={`min-h-9 rounded-md px-2.5 text-[12px] font-semibold ${show === m ? 'bg-accent text-on-accent' : 'text-ink-soft hover:bg-hover'}`}>{m === 'free' ? 'Free times' : "Doctor's day"}</button>
+                  className={`min-h-9 whitespace-nowrap rounded-md px-2.5 text-[12px] font-semibold ${show === m ? 'bg-accent text-on-accent' : 'text-ink-soft hover:bg-hover'}`}>{m === 'free' ? 'Free times' : 'Whole day'}</button>
               ))}
             </span>
           </div>
