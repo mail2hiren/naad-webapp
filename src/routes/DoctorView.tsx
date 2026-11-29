@@ -11,7 +11,9 @@ import Shell from '../components/Shell';
 import { Link } from 'react-router-dom';
 import { usePhysio } from '../hooks/usePhysio';
 import { AmbientOrb, Btn, BulletList, BulletListEditor, Card, Collapsible, Field, Modal, Pill, Tabs, inputCls } from '../components/ui';
-import { ClinicalAssistantSidebar } from './doctor/ClinicalAssistantSidebar';
+import { ClinicalAssistantSidebar, useWhispererPrompts } from './doctor/ClinicalAssistantSidebar';
+import { useLiveListen, isQuestion } from '../hooks/useLiveListen';
+import { LiveTranscript, NotAskedCard, WhisperStrip } from '../components/doctor/LiveListen';
 import { MyDay } from '../components/doctor/MyDay';
 import { PatientSnapshot } from '../components/doctor/PatientSnapshot';
 import { OrdersPanel } from '../components/doctor/OrdersPanel';
@@ -127,14 +129,28 @@ export default function DoctorView() {
   // stage (which never extracts exam findings from surgeons' consults,
   // and vice versa -- the edge function itself never extracts examination
   // findings at all, by design, since that's clinician-only).
+  // Live listening opens on the recorder's own microphone stream.
+  const liveAttachRef = useRef<(s: MediaStream) => void>(() => {});
   const realCapture = useRealAmbientCapture({
     stage: practitioner?.specialty === 'Physiotherapy' ? 'physio' : 'consult',
     patientId: activePatientId,
     encounterId: encounter?.id ?? null,
+    onStream: (stream) => { if (stream) liveAttachRef.current(stream); },
   });
   const captureStage = practitioner?.specialty === 'Physiotherapy' ? 'physio' as const : 'consult' as const;
   // What was said, as facts with evidence, for the doctor to review (Phase A).
   const factsTray = useAmbientFacts(activePatientId, practitioner?.name ?? '');
+  // The Whisperer's questions for this case, shared by the sidebar, the phone strip and live listening.
+  const whisperPrompts = useWhispererPrompts(practitioner?.specialty ?? null, patient);
+  const live = useLiveListen({ stage: captureStage, patientId: activePatientId }, whisperPrompts.items);
+  useEffect(() => { liveAttachRef.current = (stream) => { void live.attach(stream); }; }, [live.attach]);
+  const [notAskedOpen, setNotAskedOpen] = useState(false);
+  const [skipped, setSkipped] = useState<Record<string, boolean>>({});
+  /** Recorded parts of this visit so far: a continued recording adds to the note instead of replacing it. */
+  const segmentsRef = useRef(0);
+  const whisperQuestions = whisperPrompts.items.filter(isQuestion);
+  const ticked = { ...checklistAnswers, ...Object.fromEntries(Object.keys(live.heard).map((k) => [k, true])) };
+  const notAsked = whisperQuestions.filter((q) => !live.heard[q] && !checklistAnswers[q] && !skipped[q]);
   const [leftOutOpen, setLeftOutOpen] = useState(false);
   const factGapList = useMemo(() => factGaps(factsTray.facts, noteText(noteDraft, rxDraft)), [factsTray.facts, noteDraft, rxDraft]);
   const factConflicts = useMemo(() => (patient ? factContradictions(
@@ -212,12 +228,15 @@ export default function DoctorView() {
       ex.functionalLimitation ? `Functional limitation: ${ex.functionalLimitation}` : '',
       ex.priorTreatment ? `Prior treatment: ${ex.priorTreatment}` : '',
     ].filter(Boolean).join('\n');
+    const cont = segmentsRef.current > 0;
+    const s0 = noteDraft.soapSummary;
+    const join = (a: string, b: string) => [a.trim(), b.trim()].filter(Boolean).join('\n');
     updateNote({
       soapSummary: {
-        ...noteDraft.soapSummary,
-        history: historyLines || noteDraft.soapSummary.history,
-        assessment: ex.assessment ? [ex.assessment] : noteDraft.soapSummary.assessment,
-        plan: ex.plan ?? noteDraft.soapSummary.plan,
+        ...s0,
+        history: cont ? join(s0.history, historyLines) : historyLines || s0.history,
+        assessment: ex.assessment ? (cont ? [...s0.assessment, ex.assessment] : [ex.assessment]) : s0.assessment,
+        plan: ex.plan ? (cont ? join(s0.plan, ex.plan) : ex.plan) : s0.plan,
       },
     });
     pushToast({ tone: 'ok', title: 'Ambient AI extraction complete', detail: `${result.usage.deepgramMinutes.toFixed(1)} min transcribed` });
@@ -253,8 +272,12 @@ export default function DoctorView() {
     updateNote({
       soapSummary: {
         ...noteDraft.soapSummary,
-        history: ex.progressNote || noteDraft.soapSummary.history,
-        examination: examBullets.length > 0 ? examBullets : noteDraft.soapSummary.examination,
+        history: segmentsRef.current > 0 && ex.progressNote
+          ? [noteDraft.soapSummary.history.trim(), ex.progressNote].filter(Boolean).join('\n')
+          : ex.progressNote || noteDraft.soapSummary.history,
+        examination: examBullets.length > 0
+          ? (segmentsRef.current > 0 ? [...noteDraft.soapSummary.examination, ...examBullets] : examBullets)
+          : noteDraft.soapSummary.examination,
       },
       rehabExercises: newExercises.length > 0 ? [...noteDraft.rehabExercises, ...newExercises] : noteDraft.rehabExercises,
     });
@@ -284,6 +307,9 @@ export default function DoctorView() {
   // Reset per-patient scratch state when switching charts.
   useEffect(() => {
     setChecklistAnswers({});
+    setNotAskedOpen(false);
+    setSkipped({});
+    segmentsRef.current = 0;
     setDictationPaused(false);
     setQualityGateOpen(false);
     setReferralColleagueId('');
@@ -406,25 +432,46 @@ export default function DoctorView() {
       await logAudit('start-dictation', patient.name);
       pushToast({ tone: 'ok', title: 'Ambient session started', detail: patient.name });
       if (!scriptedAmbient) await realCapture.start();
+      else live.simulate(DEMO_TURNS.map((t) => ({ ...t })), import.meta.env.MODE === 'test' ? 120 : 1800);
     } finally {
       setStartBusy(false);
     }
   }
 
   async function handleStopDictation() {
+    setNotAskedOpen(false);
+    let liveDone: Promise<void> = Promise.resolve();
     if (!scriptedAmbient && realCapture.status === 'recording') {
+      liveDone = live.detach();
+      // The final note and facts come from the full recording, not the live stream.
       const result = await realCapture.stop();
       if (result) {
         applyExtraction(result);
         extractFacts(turnsFromDiarized(result.diarizedText), 'audio');
+        segmentsRef.current += 1;
       }
     } else if (scriptedAmbient) {
-      // Demo mode: show a realistic AI draft instead of an empty note.
-      if (import.meta.env.MODE !== 'test') applyExtraction(demoExtractionFor(practitioner?.specialty, patient?.triage?.complaints ?? ''));
-      extractFacts(DEMO_TURNS.map((t) => ({ ...t })), 'audio');
+      liveDone = live.detach(DEMO_TURNS.map((t) => ({ ...t })));
+      // Demo mode: show a realistic AI draft instead of an empty note (the script plays once per visit).
+      if (segmentsRef.current === 0) {
+        if (import.meta.env.MODE !== 'test') applyExtraction(demoExtractionFor(practitioner?.specialty, patient?.triage?.complaints ?? ''));
+        extractFacts(DEMO_TURNS.map((t) => ({ ...t })), 'audio');
+      }
+      segmentsRef.current += 1;
     }
     setDictationPaused(true);
     setQualityGateOpen(true);
+    await liveDone;
+    setNotAskedOpen(true);
+  }
+
+  /** Same visit, more conversation: ask what was missed. */
+  function continueRecording() {
+    setNotAskedOpen(false);
+    setQualityGateOpen(false);
+    setDictationPaused(false);
+    if (scriptedAmbient) live.simulate(DEMO_TURNS.map((t) => ({ ...t })), import.meta.env.MODE === 'test' ? 120 : 1800);
+    else void realCapture.start();
   }
 
   function handleApplyFix(flag: QualityFlag) {
@@ -812,6 +859,8 @@ export default function DoctorView() {
                         </Btn>
                       </div>
 
+                      <LiveTranscript status={live.status} turns={live.turns} interim={live.interim} />
+
                       {!scriptedAmbient && !realCapture.supported && (
                         <div className="mt-2 text-[13px] text-ink-faint">
                           Voice capture isn't supported in this browser — use typed dictation below instead.
@@ -852,6 +901,15 @@ export default function DoctorView() {
                         </div>
                       )}
                     </Card>
+                  )}
+
+                  {encounter && notAskedOpen && dictationPaused && (
+                    <NotAskedCard
+                      items={notAsked}
+                      asked={live.asked}
+                      onContinue={continueRecording}
+                      onSkip={(q) => setSkipped((prev) => ({ ...prev, [q]: true }))}
+                    />
                   )}
 
                   {encounter && (
@@ -1076,11 +1134,13 @@ export default function DoctorView() {
 
             <ClinicalAssistantSidebar
               specialty={practitioner?.specialty ?? null}
-              answers={checklistAnswers}
+              answers={ticked}
               onToggle={toggleChecklist}
               patient={patient}
               note={noteDraft}
               onUpdateNote={updateNote}
+              prompts={whisperPrompts}
+              heard={live.heard}
             />
           </div>
 
@@ -1123,6 +1183,10 @@ export default function DoctorView() {
           <p className="text-ink-faint text-xs mb-4">Uploaded {lightboxDoc.uploaded_at?.slice(0, 10) ?? '—'}</p>
           <Btn variant="glow" onClick={() => setLightboxDoc(null)}>Close</Btn>
         </Modal>
+      )}
+
+      {encounter && !dictationPaused && (scriptedAmbient || realCapture.status === 'recording') && (
+        <WhisperStrip questions={whisperQuestions} heard={live.heard} ticked={checklistAnswers} onStop={() => { void handleStopDictation(); }} />
       )}
 
       {leftOutOpen && (

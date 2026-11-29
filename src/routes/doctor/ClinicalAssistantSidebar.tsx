@@ -72,7 +72,7 @@ const COMORBIDITY_KEYWORDS: { pattern: RegExp; risk: string }[] = [
  * the UI which mode produced the current list, purely for the small
  * "AI" vs "Standard" indicator -- nothing behaves differently either way.
  */
-function useWhispererPrompts(specialty: Specialty | null, patient: PatientRow | null) {
+export function useWhispererPrompts(specialty: Specialty | null, patient: PatientRow | null) {
   const [state, setState] = useState<{ items: string[]; loading: boolean; aiActive: boolean }>({
     items: specialty ? CHECKLISTS[specialty] : [], loading: false, aiActive: false,
   });
@@ -126,6 +126,8 @@ export function ClinicalAssistantSidebar({
   patient,
   note,
   onUpdateNote,
+  prompts,
+  heard = {},
 }: {
   specialty: Specialty | null;
   answers: Record<string, boolean>;
@@ -133,8 +135,12 @@ export function ClinicalAssistantSidebar({
   patient: PatientRow | null;
   note: ClinicalNote | null;
   onUpdateNote: (patch: Partial<ClinicalNote>) => void;
+  /** The case's prompts (DoctorView loads them once and shares them with live listening). */
+  prompts: { items: string[]; loading: boolean; aiActive: boolean };
+  /** Answers heard while listening, with the patient's own words. */
+  heard?: Record<string, { answer: string; quote: string }>;
 }) {
-  const { items, loading, aiActive } = useWhispererPrompts(specialty, patient);
+  const { items, loading, aiActive } = prompts;
   const checkedCount = items.filter((it) => answers[it]).length;
 
   return (
@@ -184,7 +190,14 @@ export function ClinicalAssistantSidebar({
                       </svg>
                     )}
                   </span>
-                  <span className={checked ? 'line-through decoration-ok/60' : ''}>{item}</span>
+                  <span>
+                    <span className={checked ? 'line-through decoration-ok/60' : ''}>{item}</span>
+                    {heard[item] && (
+                      <span className="block mt-0.5 text-ink no-underline" data-testid="whisper-heard">
+                        Heard: {heard[item].answer} · <q>{heard[item].quote}</q>
+                      </span>
+                    )}
+                  </span>
                 </button>
               </li>
             );

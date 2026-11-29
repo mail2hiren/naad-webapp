@@ -58,7 +58,7 @@ export interface CheckedFact extends Fact {
   problem?: string;
 }
 
-const norm = (s: string) => s.toLowerCase().normalize("NFC").replace(/[\s​]+/g, " ").replace(/[.,!?;:"'“”‘’()]/g, "").trim();
+export const norm = (s: string) => s.toLowerCase().normalize("NFC").replace(/[\s​]+/g, " ").replace(/[.,!?;:"'“”‘’()]/g, "").trim();
 
 /** Parse "Doctor: ...", "Patient: ...", "Speaker 0: ..." lines into turns. */
 export function parseTranscript(text: string, roles: Record<string, Speaker> = {}): Turn[] {

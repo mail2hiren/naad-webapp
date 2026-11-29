@@ -8,7 +8,8 @@ import * as deskSeed from './deskSeed';
 import { clinicNow as clinicNowMock } from '../lib/schedule';
 import { handle as platformAdminHandle } from '../../supabase/functions/platform-admin/handler';
 import { handle as ambientFactsHandle } from '../../supabase/functions/ambient-facts/handler';
-import { demoClaudeFetch } from './demoConversation';
+import { demoClaudeFetch, demoWhisper } from './demoConversation';
+import { checkQuestions } from '../../supabase/functions/live-listen/contract.ts';
 
 /**
  * A minimal in-memory implementation of the subset of the @supabase/supabase-js
@@ -442,6 +443,17 @@ export function createMockSupabaseClient() {
       ? { data: json, error: null }
       : { data: null, error: { message: json.message ?? json.error ?? 'Request failed', context: { status: res.status } } };
   }
+  // Live listening in demo mode: no live stream (the visit is played from a
+  // script); the question check runs the same evidence rule as the real one.
+  async function invokeLiveListen(body: Record<string, unknown>) {
+    if (body?.action === 'whisper') {
+      const qs = (body.questions as string[]) ?? [];
+      const turns = (body.turns as { speaker: 'clinician' | 'patient' | 'attendant' | 'unknown'; text: string }[]) ?? [];
+      return { data: { statuses: checkQuestions(demoWhisper(qs, turns), qs.length, turns) }, error: null };
+    }
+    if (body?.action === 'done') return { data: { logged: false }, error: null };
+    return { data: null, error: { message: 'mock: no live stream', context: { status: 404 } } };
+  }
   return {
     from: (table: string) => new MockBuilder(table),
     channel: (name: string) => {
@@ -519,7 +531,8 @@ export function createMockSupabaseClient() {
     // working without ever reaching a real function.
     functions: {
       invoke: async (name: string, opts?: { body?: unknown }) => name === 'platform-admin' ? invokePlatformAdmin(opts?.body)
-        : name === 'ambient-facts' ? invokeAmbientFacts(opts?.body) : ({
+        : name === 'ambient-facts' ? invokeAmbientFacts(opts?.body)
+        : name === 'live-listen' ? invokeLiveListen(opts?.body as Record<string, unknown>) : ({
         data: { prompts: null, fallback: true, reason: 'mock: edge functions not available' },
         error: null,
       }),
