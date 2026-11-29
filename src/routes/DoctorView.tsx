@@ -17,6 +17,7 @@ import { LiveTranscript, NotAskedCard, WhisperStrip } from '../components/doctor
 import { MyDay } from '../components/doctor/MyDay';
 import { PatientSnapshot } from '../components/doctor/PatientSnapshot';
 import { OrdersPanel } from '../components/doctor/OrdersPanel';
+import { PatientHistory } from '../components/doctor/PatientHistory';
 import { RxTools } from '../components/doctor/RxTools';
 import { FactsReview } from '../components/doctor/FactsReview';
 import { VisitDrafts, type AnyDraft, type DraftKind } from '../components/doctor/VisitDrafts';
@@ -65,7 +66,7 @@ export default function DoctorView() {
   } = useClinic();
 
   const [activePatientId, setActivePatientId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'session' | 'orders' | 'prescription' | 'referral'>('session');
+  const [activeTab, setActiveTab] = useState<'session' | 'history' | 'orders' | 'prescription' | 'referral'>('session');
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [lightboxDoc, setLightboxDoc] = useState<DocumentRow | null>(null);
   const [checklistAnswers, setChecklistAnswers] = useState<Record<string, boolean>>({});
@@ -86,6 +87,9 @@ export default function DoctorView() {
 
   const patient = useMemo(() => patients.find((p) => p.id === activePatientId) ?? null, [patients, activePatientId]);
   const isWardPatient = patient?.queue_status === 'admitted';
+  // "Today" for the history view, fixed while a chart is open.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const historyNow = useMemo(() => clinicNow(), [activePatientId]);
 
   const myQueue = useMemo(
     () => patients.filter((p) => p.assigned_practitioner_id === practitioner?.id
@@ -858,6 +862,7 @@ export default function DoctorView() {
               <Tabs
                 tabs={[
                   { id: 'session', label: 'Session & Note' },
+                  { id: 'history', label: 'History' },
                   { id: 'orders', label: 'Diagnosis & orders' },
                   { id: 'prescription', label: 'Prescription' },
                   { id: 'referral', label: 'Referral' },
@@ -1107,6 +1112,10 @@ export default function DoctorView() {
                     </Card>
                   )}
                 </div>
+              )}
+
+              {activeTab === 'history' && patient && (
+                <PatientHistory patient={patient} now={historyNow} />
               )}
 
               {activeTab === 'orders' && (

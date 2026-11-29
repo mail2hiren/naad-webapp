@@ -30,9 +30,9 @@ Related: `docs/specs/ambient-first.md` (the engine and phases),
 | # | As a doctor I want… | Ambient-first behaviour | Status |
 |---|---|---|---|
 | 2.1 | allergies, problems, medicines, last visit, last vitals, results, what is pending | **Before you start** card on the chart | Built |
-| 2.2 | a **pre-visit brief** in two lines: "Knee OA, on metformin, last visit 3 weeks ago, X-ray done, was asked to lose weight" | Drawn only from the patient's own record (patient memory), each line linked to its source | Missing |
-| 2.3 | the patient's **history over time**: every visit, diagnosis, medicine started and stopped, results trend (sugar, BP, weight, pain score) | A timeline and small trend charts; "what changed since last time" | Partly built (last visit only) |
-| 2.4 | to **ask the chart**: "When did we start pantoprazole?" "Last HbA1c?" | Spoken or typed question; answer cites the visit or report | Missing |
+| 2.2 | a **pre-visit brief** in two lines: "Knee OA, on metformin, last visit 3 weeks ago, X-ray done, was asked to lose weight" | Drawn only from the patient's own record (patient memory), each line linked to its source | Built (v0.17.0) |
+| 2.3 | the patient's **history over time**: every visit, diagnosis, medicine started and stopped, results trend (sugar, BP, weight, pain score) | A timeline and small trend charts; "what changed since last time" | Built (v0.17.0) |
+| 2.4 | to **ask the chart**: "When did we start pantoprazole?" "Last HbA1c?" | Spoken or typed question; answer cites the visit or report | Built, typed (v0.17.0); voice to follow |
 | 2.5 | the questions this case needs (the Whisperer) | Case-specific prompts when the chart opens | Built |
 
 ## 3. During the consultation
@@ -106,8 +106,8 @@ each with the words it came from, approved in one tap each or all at once.
 1. **Approve visit drafts** (4.3–4.6): prescription, tests, follow-up and
    advice drafted from what was said, each with its evidence, approved in one
    tap. *Built in v0.16.0.*
-2. **Patient history and memory** (2.2–2.4, 2.3): timeline, trends, "what
-   changed since last time", pre-visit brief, Ask the chart.
+2. **Patient history and memory** (2.2–2.4): timeline, trends, "what
+   changed since last time", pre-visit brief, Ask the chart. *Built in v0.17.0.*
 3. **Voice commands and certificates/referral letters** (3.5, 4.8, 4.9).
 4. **Visit summary for the patient** in their language (5.1, 5.2).
 5. **Ward round notes and discharge summary** (7.2, 7.3), then surgery (7.4).

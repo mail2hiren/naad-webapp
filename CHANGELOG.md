@@ -5,6 +5,24 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-29
+
+Doctor complete, part 2: **patient history and memory** (`docs/specs/doctor-stories.md` §2). No database change, no AI cost.
+
+### Added
+- **History** tab on the doctor's chart:
+  - **In two lines:** problems and current medicines, when last seen, and the two most important changes.
+  - **Since the last visit:** results that came back (with the previous value), medicines started or stopped last time, results still awaited, and which way BP and weight moved. Every line names its source.
+  - **Ask the chart:** plain questions in English or Hinglish ("When did we start Aceclofenac?", "etoricoxib kab band kiya?", "last vitamin D?", "BP trend", "allergies?"), answered only from this patient's record with the source; anything else searches the record, and if it is not there Naad says so.
+  - **Medicines over time:** each medicine with when it started, when it was last given, how often prescribed, and whether it is current or stopped.
+  - **Trends:** blood pressure, pulse, weight, pain and any repeated test (e.g. vitamin D 14 → 31), one reading per day.
+  - **Every visit and result**, newest first.
+- **Before you start** now opens with the same two-line brief.
+- Demo: Meera Nair has six months of history (three visits, a medicine switch, vitamin D replaced, BP treated, an X-ray).
+
+### Not yet
+- Asking the chart by voice: it will use Naad's own speech service (the browser's built-in voice typing sends audio to Google, so it is not used for patient questions).
+
 ## [0.16.0] - 2026-11-29
 
 Doctor complete, part 1: **Approve visit** (`docs/specs/doctor-stories.md` §4). No database change, no new function.

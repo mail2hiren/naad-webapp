@@ -9,6 +9,7 @@ import { clinicNow as clinicNowMock } from '../lib/schedule';
 import { handle as platformAdminHandle } from '../../supabase/functions/platform-admin/handler';
 import { handle as ambientFactsHandle } from '../../supabase/functions/ambient-facts/handler';
 import { demoClaudeFetch, demoWhisper } from './demoConversation';
+import * as historySeed from './historySeed';
 import { checkQuestions } from '../../supabase/functions/live-listen/contract.ts';
 
 /**
@@ -94,15 +95,15 @@ const TABLES: Record<string, Row[]> = {
   patient_packages: deskSeed.patientPackages as unknown as Row[],
   service_rates: adminSeed.rates as unknown as Row[],
   beds: adminSeed.beds as unknown as Row[],
-  encounters: seed.encounters as unknown as Row[],
-  prescriptions: seed.prescriptions as unknown as Row[],
+  encounters: [...seed.encounters, ...historySeed.historyEncounters] as unknown as Row[],
+  prescriptions: [...seed.prescriptions, ...historySeed.historyPrescriptions] as unknown as Row[],
   pharmacy_orders: seed.pharmacyOrders as unknown as Row[],
   referrals: seed.referrals as unknown as Row[],
   ward_billing_ledger: seed.wardBillingLedger as unknown as Row[],
   inventory: [...seed.inventory, ...pharmacySeed.inventory] as unknown as Row[],
   stock_batches: pharmacySeed.batches as unknown as Row[],
-  vitals: pharmacySeed.vitals as unknown as Row[],
-  lab_orders: patientSeed.labOrders as unknown as Row[],
+  vitals: [...pharmacySeed.vitals, ...historySeed.historyVitals] as unknown as Row[],
+  lab_orders: [...patientSeed.labOrders, ...historySeed.historyLabs] as unknown as Row[],
   documents: [...seed.documents, ...patientSeed.documents] as unknown as Row[],
   notifications: seed.notifications as unknown as Row[],
   audit_events: seed.auditEvents as unknown as Row[],
