@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { channelName } from '../lib/realtime';
 
 /**
  * All rows of one table for the signed-in hospital, kept live with a
@@ -22,7 +23,7 @@ export function useOrgTable<T extends { id: string | number }>(table: string, or
   useEffect(() => { queueMicrotask(() => { void reload(); }); }, [reload]);
 
   useEffect(() => {
-    const ch = supabase.channel(`rt-${table}`).on('postgres_changes', { event: '*', schema: 'public', table },
+    const ch = supabase.channel(channelName(`rt-${table}`)).on('postgres_changes', { event: '*', schema: 'public', table },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (payload: any) => {
         setRows((prev) => {

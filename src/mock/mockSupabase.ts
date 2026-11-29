@@ -249,10 +249,18 @@ class MockBuilder {
   }
 }
 
+// Like supabase-js: one channel per name; a name in use returns the same
+// channel, and adding a listener after subscribe() throws. The demo build
+// must fail the same way the live one does.
+const openChannels = new Map<string, MockChannel>();
+
 class MockChannel {
   private subs: { table: string; cb: Listener }[] = [];
-  constructor(_name: string) {}
+  private subscribed = false;
+  readonly name: string;
+  constructor(name: string) { this.name = name; }
   on(_type: 'postgres_changes', filter: { event: string; schema: string; table: string; filter?: string }, cb: Listener) {
+    if (this.subscribed) throw new Error(`cannot add \`postgres_changes\` callbacks for realtime:${this.name} after \`subscribe()\`.`);
     const wrapped: Listener = (payload) => {
       if (filter.filter) {
         const [col, , val] = filter.filter.split(/=eq\.|=/);
@@ -267,6 +275,7 @@ class MockChannel {
     return this;
   }
   subscribe(cb?: (status: string) => void) {
+    this.subscribed = true;
     this.subs.forEach(({ table, cb: wrapped }) => {
       if (!tableListeners[table]) tableListeners[table] = new Set();
       tableListeners[table].add(wrapped);
@@ -276,6 +285,7 @@ class MockChannel {
   }
   unsubscribe() {
     this.subs.forEach(({ table, cb }) => tableListeners[table]?.delete(cb));
+    openChannels.delete(this.name);
     return Promise.resolve('ok');
   }
 }
@@ -412,7 +422,13 @@ export function createMockSupabaseClient() {
   }
   return {
     from: (table: string) => new MockBuilder(table),
-    channel: (name: string) => new MockChannel(name),
+    channel: (name: string) => {
+      const existing = openChannels.get(name);
+      if (existing) return existing;
+      const ch = new MockChannel(name);
+      openChannels.set(name, ch);
+      return ch;
+    },
     removeChannel: (ch: MockChannel) => ch.unsubscribe(),
     auth,
     // Mirrors the org_seat_usage() SQL function (supabase/migrations).

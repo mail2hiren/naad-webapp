@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { channelName } from '../lib/realtime';
 import type { BillRow } from '../types/db';
 
 /** The hospital's bills, newest first, kept live with a realtime channel. */
@@ -17,7 +18,7 @@ export function useBills(orgId: string) {
   useEffect(() => { queueMicrotask(() => { void reload(); }); }, [reload]);
 
   useEffect(() => {
-    const ch = supabase.channel('rt-bills').on('postgres_changes', { event: '*', schema: 'public', table: 'bills' },
+    const ch = supabase.channel(channelName('rt-bills')).on('postgres_changes', { event: '*', schema: 'public', table: 'bills' },
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (payload: any) => {
         setBills((prev) => {
