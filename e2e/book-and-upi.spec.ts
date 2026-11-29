@@ -83,3 +83,14 @@ test('the admin sets the hospital UPI ID; a patient pays a bill from the app', a
   await expect(page.getByTestId('pt-pay-app')).toHaveAttribute('href', /^upi:\/\/pay\?pa=aayush\.nursing%40okhdfcbank.*am=2400\.00/);
   await expect(page.getByTestId('pt-pay').getByTestId('upi-qr')).toBeVisible();
 });
+
+test('on a day off, the booking window opens on the doctor\'s next working day', async ({ page }) => {
+  await login(page, 'receptionist', 'sunita@digiyaan.demo');
+  await page.getByTestId('nav-reception-calendar').click();
+  await page.getByTestId('cal-next').click(); // Sunday 30 Aug: nobody works
+  await page.getByTestId('book-new').click();
+  await expect(page.getByTestId('bk-date')).toHaveValue('2026-08-31');
+  await expect(page.getByTestId('bk-slot').first()).toBeVisible();
+  await page.getByTestId('bk-show-day').click();
+  await expect(page.getByTestId('bk-show-day')).toHaveText('Whole day');
+});
