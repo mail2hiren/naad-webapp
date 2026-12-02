@@ -5,6 +5,16 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-02
+
+Long notes are easy to read and edit.
+
+### Changed
+- **Text boxes grow with their text** (notes, history, plan, goals, progress notes, desk and ward notes), so there is no small box scrolling inside the page. Browsers without the CSS for this get the same from `src/lib/autoGrow.ts`.
+- **Bullet points wrap** instead of cutting long findings off, and **Enter starts the next point**.
+- **The chart's note lays out by the space it has, not the screen width.** History and Examination sit side by side only when the column is wide enough; in a narrow column they stack, so a finding no longer reads three words to a line. The same goes for medicine and exercise rows.
+- The physio session card's range of motion, strength and tolerance fields, and the rehab progression notes, wrap too.
+
 ## [0.20.0] - 2026-12-02
 
 One place for a physiotherapy session, ambient-first (gap G4 in `docs/specs/e2e-scenarios.md`).

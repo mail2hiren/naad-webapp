@@ -875,7 +875,7 @@ export default function DoctorView() {
                       {patientHistory.map((h) => (
                         <div key={h.id} className="text-xs bg-surface-2 rounded-lg px-3 py-2.5">
                           <div className="font-mono text-ink-faint mb-2">{h.started_at.slice(0, 10)}</div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5">
+                          <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-x-4 gap-y-2.5">
                             <div>
                               <span className="text-[13px] font-semibold text-ink-soft block mb-1">History</span>
                               <p className="text-ink-soft leading-relaxed">{h.clinical_note?.soapSummary?.history || '—'}</p>
@@ -907,7 +907,7 @@ export default function DoctorView() {
               Authorize & Route stays out of the tabs entirely, as a
               persistent action reachable no matter which panel is open. -- */}
           <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-4 items-start">
-            <div className="flex flex-col gap-4 min-w-0">
+            <div className="@container flex flex-col gap-4 min-w-0">
               <Tabs
                 tabs={[
                   { id: 'session', label: 'Session & Note' },
@@ -1073,7 +1073,7 @@ export default function DoctorView() {
                           a doctor can leave Rehab Exercises open while
                           collapsing Precautions, and vice versa. */}
                       <Collapsible title="History · Examination · Assessment · Plan" testId="soap-section">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+                        <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-x-4">
                           <Field label="History">
                             <textarea
                               className={`${inputCls} min-h-[70px]`}
@@ -1117,7 +1117,7 @@ export default function DoctorView() {
                           </div>
                           <div className="flex flex-col gap-1.5">
                             {noteDraft.rehabExercises.map((ex, idx) => (
-                              <div key={idx} className="grid grid-cols-1 sm:grid-cols-6 gap-1.5 sm:items-center bg-surface-2 rounded-lg p-2">
+                              <div key={idx} className="grid grid-cols-1 @3xl:grid-cols-6 gap-1.5 @3xl:items-center bg-surface-2 rounded-lg p-2">
                                 <GridField label="Exercise">
                                   <input className={inputCls} placeholder="Exercise" value={ex.exerciseName} onChange={(e) => updateExercise(idx, { exerciseName: e.target.value })} />
                                 </GridField>
@@ -1131,9 +1131,9 @@ export default function DoctorView() {
                                   <input className={inputCls} placeholder="Freq/week" value={ex.frequencyPerWeek} onChange={(e) => updateExercise(idx, { frequencyPerWeek: e.target.value })} />
                                 </GridField>
                                 <GridField label="Progression notes">
-                                  <input className={`${inputCls} sm:col-span-1`} placeholder="Progression notes" value={ex.progressionNotes} onChange={(e) => updateExercise(idx, { progressionNotes: e.target.value })} />
+                                  <textarea rows={1} className={`${inputCls} block`} placeholder="Progression notes" value={ex.progressionNotes} onChange={(e) => updateExercise(idx, { progressionNotes: e.target.value })} />
                                 </GridField>
-                                <Btn variant="danger" className="w-full sm:w-auto" onClick={() => removeExercise(idx)}>Remove</Btn>
+                                <Btn variant="danger" className="w-full @3xl:w-auto" onClick={() => removeExercise(idx)}>Remove</Btn>
                               </div>
                             ))}
                             {noteDraft.rehabExercises.length === 0 && <p className="text-ink-faint text-xs">No exercises added yet.</p>}
@@ -1205,7 +1205,7 @@ export default function DoctorView() {
                         .sort((a, b) => (b.approved_at ?? '').localeCompare(a.approved_at ?? ''))[0]?.items ?? null} />
                     <div className="flex flex-col gap-1.5">
                       {(rxDraft ?? []).map((item, idx) => (
-                        <div key={item.medicationId} className="grid grid-cols-1 sm:grid-cols-7 gap-1.5 sm:items-center bg-surface-2 rounded-lg p-2">
+                        <div key={item.medicationId} className="grid grid-cols-1 @3xl:grid-cols-7 gap-1.5 @3xl:items-center bg-surface-2 rounded-lg p-2">
                           <GridField label="Name">
                             <input className={inputCls} placeholder="Name" value={item.name} onChange={(e) => updateMedicine(idx, { name: e.target.value })} />
                           </GridField>
@@ -1224,7 +1224,7 @@ export default function DoctorView() {
                           <GridField label="Price">
                             <input className={inputCls} type="number" placeholder="Price" value={item.price} onChange={(e) => updateMedicine(idx, { price: Number(e.target.value) || 0 })} />
                           </GridField>
-                          <Btn variant="danger" className="w-full sm:w-auto" onClick={() => removeMedicine(idx)}>Remove</Btn>
+                          <Btn variant="danger" className="w-full @3xl:w-auto" onClick={() => removeMedicine(idx)}>Remove</Btn>
                         </div>
                       ))}
                       {(rxDraft ?? []).length === 0 && <p className="text-ink-faint text-xs">No medicines added yet.</p>}
@@ -1372,13 +1372,13 @@ export default function DoctorView() {
  * say which field it is. Below `sm`, the grid goes to one column and each
  * field gets this label above it -- the exact stacked-label treatment
  * ProgressionMatrix's week rows already got for the same reason. At `sm`
- * and up the label collapses to nothing (`sm:hidden`), so desktop is
+ * and up the label collapses to nothing (`@3xl:hidden`, by the chart column's width), so desktop is
  * pixel-identical to before.
  */
 function GridField({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <span className="sm:hidden block text-[13px] font-semibold text-ink-soft mb-1">{label}</span>
+      <span className="@3xl:hidden block text-[13px] font-semibold text-ink-soft mb-1">{label}</span>
       {children}
     </div>
   );

@@ -64,11 +64,11 @@ export function TherapySessionCard({
           {said(draft?.pain)}
         </div>
         <div className="@xl:col-span-2">
-          <Field label="Range of motion"><input data-testid="ts-rom" className={inputCls} value={f.rom} onChange={set('rom')} placeholder="e.g. Knee flexion 0-110 deg" /></Field>
+          <Field label="Range of motion"><textarea rows={1} data-testid="ts-rom" className={`${inputCls} block`} value={f.rom} onChange={set('rom')} placeholder="e.g. Knee flexion 0-110 deg" /></Field>
           {said(draft?.rom)}
         </div>
         <div>
-          <Field label="Strength"><input data-testid="ts-strength" className={inputCls} value={f.strength} onChange={set('strength')} placeholder="e.g. Quadriceps 4/5" /></Field>
+          <Field label="Strength"><textarea rows={1} data-testid="ts-strength" className={`${inputCls} block`} value={f.strength} onChange={set('strength')} placeholder="e.g. Quadriceps 4/5" /></Field>
           {said(draft?.strength)}
         </div>
         <div className="@xl:col-span-2">
@@ -76,7 +76,7 @@ export function TherapySessionCard({
           {said(draft?.mobility)}
         </div>
         <div className="@xl:col-span-3">
-          <Field label="Tolerance"><input data-testid="ts-tolerance" className={inputCls} value={f.tolerance} onChange={set('tolerance')} placeholder="e.g. Good, mild ache after" /></Field>
+          <Field label="Tolerance"><textarea rows={1} data-testid="ts-tolerance" className={`${inputCls} block`} value={f.tolerance} onChange={set('tolerance')} placeholder="e.g. Good, mild ache after" /></Field>
           {said(draft?.tolerance)}
         </div>
       </div>
