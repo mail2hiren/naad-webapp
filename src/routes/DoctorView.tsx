@@ -11,6 +11,7 @@ import Shell from '../components/Shell';
 import { Link, useSearchParams } from 'react-router-dom';
 import { sessionsOf, usePhysio } from '../hooks/usePhysio';
 import { TherapySessionCard } from '../components/doctor/TherapySessionCard';
+import { NoteBox } from '../components/NoteBox';
 import { blankSessionForm, mergeProgramme, sessionFormHasContent, sessionFromFacts, type SessionForm } from '../lib/therapySession';
 import { AmbientOrb, Btn, BulletList, BulletListEditor, Card, Collapsible, Field, Modal, Pill, Tabs, inputCls } from '../components/ui';
 import { ClinicalAssistantSidebar, useWhispererPrompts } from './doctor/ClinicalAssistantSidebar';
@@ -1075,10 +1076,12 @@ export default function DoctorView() {
                       <Collapsible title="History · Examination · Assessment · Plan" testId="soap-section">
                         <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-x-4">
                           <Field label="History">
-                            <textarea
-                              className={`${inputCls} min-h-[70px]`}
+                            <NoteBox
+                              label="History"
+                              className="min-h-[70px]"
+                              data-testid="note-history"
                               value={noteDraft.soapSummary.history}
-                              onChange={(e) => updateNote({ soapSummary: { ...noteDraft.soapSummary, history: e.target.value } })}
+                              onChange={(v) => updateNote({ soapSummary: { ...noteDraft.soapSummary, history: v } })}
                             />
                           </Field>
                           <Field label="Examination">
@@ -1100,10 +1103,12 @@ export default function DoctorView() {
                             />
                           </Field>
                           <Field label="Plan">
-                            <textarea
-                              className={`${inputCls} min-h-[70px]`}
+                            <NoteBox
+                              label="Plan"
+                              className="min-h-[70px]"
+                              data-testid="note-plan"
                               value={noteDraft.soapSummary.plan}
-                              onChange={(e) => updateNote({ soapSummary: { ...noteDraft.soapSummary, plan: e.target.value } })}
+                              onChange={(v) => updateNote({ soapSummary: { ...noteDraft.soapSummary, plan: v } })}
                             />
                           </Field>
                         </div>
