@@ -8,8 +8,10 @@ import { clinicNow, clinicToday } from '../lib/schedule';
 import { demoExtractionFor } from '../mock/demoExtraction';
 import { useRealAmbientCapture, type ExtractResult } from '../hooks/useRealAmbientCapture';
 import Shell from '../components/Shell';
-import { Link } from 'react-router-dom';
-import { usePhysio } from '../hooks/usePhysio';
+import { Link, useSearchParams } from 'react-router-dom';
+import { sessionsOf, usePhysio } from '../hooks/usePhysio';
+import { TherapySessionCard } from '../components/doctor/TherapySessionCard';
+import { blankSessionForm, mergeProgramme, sessionFormHasContent, sessionFromFacts, type SessionForm } from '../lib/therapySession';
 import { AmbientOrb, Btn, BulletList, BulletListEditor, Card, Collapsible, Field, Modal, Pill, Tabs, inputCls } from '../components/ui';
 import { ClinicalAssistantSidebar, useWhispererPrompts } from './doctor/ClinicalAssistantSidebar';
 import { useLiveListen, isQuestion } from '../hooks/useLiveListen';
@@ -86,6 +88,18 @@ export default function DoctorView() {
   const noteSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rxSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // "?patient=<id>" opens that chart (e.g. "Start session" on a therapy plan).
+  const [params, setParams] = useSearchParams();
+  const wantPatient = params.get('patient');
+  useEffect(() => {
+    if (!wantPatient || !practitioner || !patients.some((p) => p.id === wantPatient)) return;
+    queueMicrotask(() => {
+      setActivePatientId(wantPatient);
+      void startConsult(appointments, wantPatient, practitioner.id, clinicToday(), clinicNow());
+      setParams((prev) => { const next = new URLSearchParams(prev); next.delete('patient'); return next; }, { replace: true });
+    });
+  }, [wantPatient, patients, practitioner, appointments, setParams]);
+
   const patient = useMemo(() => patients.find((p) => p.id === activePatientId) ?? null, [patients, activePatientId]);
   const isWardPatient = patient?.queue_status === 'admitted';
   // "Today" for the history view, fixed while a chart is open.
@@ -155,6 +169,18 @@ export default function DoctorView() {
   const whisperPrompts = useWhispererPrompts(practitioner?.specialty ?? null, patient);
   const live = useLiveListen({ stage: captureStage, patientId: activePatientId }, whisperPrompts.items);
   useEffect(() => { liveAttachRef.current = (stream) => { void live.attach(stream); }; }, [live.attach]);
+  // Physiotherapy: this patient's active therapy plan; the session record is filled from the same facts.
+  const physioData = usePhysio(isPhysio ? orgId : '');
+  const therapyPlan = useMemo(
+    () => physioData.plans.find((p) => p.patient_id === activePatientId && p.status === 'active') ?? null,
+    [physioData.plans, activePatientId],
+  );
+  const therapyDraft = useMemo(
+    () => (therapyPlan && factsTray.status === 'ready'
+      ? sessionFromFacts(factsTray.facts, factsTray.turns, physioData.exercises, therapyPlan.home_programme) : null),
+    [therapyPlan, factsTray.status, factsTray.facts, factsTray.turns, physioData.exercises],
+  );
+  const therapyFormRef = useRef<SessionForm>(blankSessionForm());
   const [notAskedOpen, setNotAskedOpen] = useState(false);
   const [skipped, setSkipped] = useState<Record<string, boolean>>({});
   /** Recorded parts of this visit so far: a continued recording adds to the note instead of replacing it. */
@@ -596,6 +622,26 @@ export default function DoctorView() {
           status: 'received', items, exception_note: '', updated_at: nowIso, prep_started_at: null, ready_at: null,
         });
       }
+      // Physiotherapy: the session record and home-programme changes go to the therapy plan.
+      let savedSession = '';
+      if (isPhysio && therapyPlan && sessionFormHasContent(therapyFormRef.current)) {
+        const f = therapyFormRef.current;
+        const pain = f.pain.trim() === '' || Number.isNaN(Number(f.pain)) ? null : Math.max(0, Math.min(10, Math.round(Number(f.pain))));
+        const n = sessionsOf(physioData.sessions, therapyPlan.id).length + 1;
+        const { error: tsErr } = await supabase.from('therapy_sessions').insert({
+          id: newId('ts'), org_id: orgId, plan_id: therapyPlan.id, patient_id: activePatientId, date: nowIso,
+          pain_score: pain, rom: f.rom.trim() || null, strength: f.strength.trim() || null, mobility: f.mobility.trim() || null,
+          exercises_done: f.exercises, tolerance: f.tolerance.trim() || null, progress_note: f.note.trim() || null,
+          provenance: f.fromAi ? 'ai_drafted_clinician_approved' : 'clinician_approved', created_by: practitioner.name,
+        });
+        if (tsErr) { pushToast({ tone: 'critical', title: 'Could not save the therapy session', detail: tsErr.message }); return; }
+        if (f.home.length > 0) {
+          await supabase.from('physiotherapy_plans').update({ home_programme: mergeProgramme(therapyPlan.home_programme, f.home) }).eq('id', therapyPlan.id);
+        }
+        await logAudit('therapy-session-recorded', `${therapyPlan.condition ?? ''} session ${n}`);
+        savedSession = `Session ${n} saved to the therapy plan`;
+        void physioData.reload();
+      }
       await supabase.from('encounters').update({
         status: 'completed', consultation_fee: practitioner.consult_fee ?? 0, payment_status: 'unpaid',
       }).eq('id', encounter.id);
@@ -612,7 +658,7 @@ export default function DoctorView() {
         read: false, channel: 'inapp',
       });
       await logAudit('authorize-and-route', patient.name);
-      pushToast({ tone: 'ok', title: 'Authorized & routed', detail: patient.name });
+      pushToast({ tone: 'ok', title: 'Authorized & routed', detail: savedSession ? `${patient.name} · ${savedSession}` : patient.name });
       setActivePatientId(null);
     } finally {
       setAuthorizeBusy(false);
@@ -996,6 +1042,22 @@ export default function DoctorView() {
                       onApprove={approveDraft}
                       onDismiss={dismissDraft}
                     />
+                  )}
+
+                  {encounter && isPhysio && therapyPlan && (
+                    <TherapySessionCard
+                      key={encounter.id}
+                      plan={therapyPlan}
+                      sessionNumber={sessionsOf(physioData.sessions, therapyPlan.id).length + 1}
+                      draft={therapyDraft}
+                      onChange={(f) => { therapyFormRef.current = f; }}
+                    />
+                  )}
+                  {encounter && isPhysio && !therapyPlan && physioData.loaded && (
+                    <Card data-testid="no-therapy-plan">
+                      <p className="text-sm text-ink">No active therapy plan for {patient.name}. This visit is saved as a note only.{' '}
+                        <Link to="/physio" className="font-semibold">Start a therapy plan</Link> to track sessions, pain and the home programme.</p>
+                    </Card>
                   )}
 
                   {/* ---- Editable clinical note (Human-In-The-Loop) ------------ */}

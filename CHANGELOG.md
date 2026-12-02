@@ -5,6 +5,25 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-02
+
+One place for a physiotherapy session, ambient-first (gap G4 in `docs/specs/e2e-scenarios.md`).
+
+### Added
+- **Session record in the physio's chart.** When the patient has an active therapy plan, the chart shows "Session N of M" with:
+  - pain, range of motion, strength, function and tolerance, filled from what was said, each with the words it came from;
+  - exercises done today, ticked from the ones named during the session;
+  - home-programme changes the physio told the patient ("Update: Heel slides 3 × 10, daily", "Add: Single-leg balance"), each one tickable;
+  - a short progress note.
+  Every field stays editable. Typing everything by hand works on the same card.
+- **Signing saves the session to the therapy plan** and applies the ticked home-programme changes, which the patient sees in their app. A session filled from the conversation is marked "drafted by Naad, approved by the physio".
+- **"Start session" on a therapy plan** opens that patient's chart, ready to record (`/doctor?patient=<id>`).
+- `src/lib/therapySession.ts`: the rules (no AI call), tested in `tests/lib/therapySession.test.ts`.
+
+### Changed
+- The plan page no longer has its own older recorder; recording happens in the chart, with the live transcript, the Whisperer and the facts with evidence. "Add a session by hand" stays on the plan for sessions without a recording or from paper.
+- A physio visit for a patient with no active therapy plan says so, with a link to start one.
+
 ## [0.19.0] - 2026-12-02
 
 End-to-end scenarios for every role, walked by hand and automated, with what they found fixed.

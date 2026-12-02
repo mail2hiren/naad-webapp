@@ -2,16 +2,14 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Shell from '../components/Shell';
 import { LineChart } from '../components/LineChart';
-import { AmbientOrb, Btn, Card, Field, Modal, Pill, SectionHead, StatTile, inputCls } from '../components/ui';
+import { Btn, Card, Field, Modal, Pill, SectionHead, StatTile, inputCls } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useClinic } from '../context/ClinicContext';
-import { useRealAmbientCapture } from '../hooks/useRealAmbientCapture';
 import { sessionsOf, usePhysio } from '../hooks/usePhysio';
 import { useSection } from '../lib/nav';
-import { scriptedAmbient, supabase } from '../lib/supabaseClient';
+import { supabase } from '../lib/supabaseClient';
 import { markSeen } from '../lib/frontDesk';
 import { clinicNow } from '../lib/schedule';
-import { demoExtractionFor } from '../mock/demoExtraction';
 import type { ExerciseRow, HomeProgrammeItem, PatientRow, PhysioPlanRow, TherapySessionRow } from '../types/db';
 
 const REGIONS = ['Knee', 'Hip', 'Ankle', 'Back', 'Shoulder', 'Neck', 'General'];
@@ -302,50 +300,14 @@ function PlanDetail({ plan, physio }: { plan: PhysioPlanRow; physio: Physio }) {
   );
 }
 
-function parsePain(v: unknown): string {
-  const m = /(\d+(?:\.\d+)?)/.exec(String(v ?? ''));
-  return m ? String(Math.round(Number(m[1]))) : '';
-}
-
 function RecordSession({ plan, sessionCount, onSaved }: { plan: PhysioPlanRow; sessionCount: number; onSaved: () => void }) {
   const { orgId, appointments, pushToast, logAudit } = useClinic();
   const { practitioner } = useAuth();
   const blank = { pain: '', rom: '', strength: '', mobility: '', tolerance: '', note: '', exercises: [] as string[] };
   const [f, setF] = useState(blank);
-  const [aiUsed, setAiUsed] = useState(false);
-  const [recording, setRecording] = useState(false);
   const [saving, setSaving] = useState(false);
-  const capture = useRealAmbientCapture({ stage: 'physio', patientId: plan.patient_id, encounterId: null, planId: plan.id });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const programme = plan.home_programme.map((h) => h.name);
-  const exerciseChoices = Array.from(new Set([...programme, ...f.exercises]));
-
-  function applyDraft(ex: Record<string, unknown>) {
-    setF((x) => ({
-      pain: parsePain(ex.painScore) || x.pain,
-      rom: String(ex.rom ?? '') || x.rom,
-      strength: String(ex.strength ?? '') || x.strength,
-      mobility: String(ex.mobility ?? '') || x.mobility,
-      tolerance: String(ex.tolerance ?? '') || x.tolerance,
-      note: String(ex.progressNote ?? '') || x.note,
-      exercises: Array.from(new Set([...x.exercises, ...((ex.exercisesDone as string[]) ?? [])])),
-    }));
-    setAiUsed(true);
-  }
-
-  async function start() {
-    setRecording(true);
-    if (!scriptedAmbient) await capture.start();
-  }
-  async function stop() {
-    setRecording(false);
-    if (scriptedAmbient) {
-      if (import.meta.env.MODE !== 'test') applyDraft(demoExtractionFor('Physiotherapy', plan.condition ?? '', programme).extracted);
-      return;
-    }
-    const result = await capture.stop();
-    if (result) applyDraft(result.extracted);
-  }
+  const exerciseChoices = Array.from(new Set([...plan.home_programme.map((h) => h.name), ...f.exercises]));
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -355,57 +317,57 @@ function RecordSession({ plan, sessionCount, onSaved }: { plan: PhysioPlanRow; s
       id: newId('ts'), org_id: orgId, plan_id: plan.id, patient_id: plan.patient_id, date: new Date().toISOString(),
       pain_score: pain, rom: f.rom.trim() || null, strength: f.strength.trim() || null, mobility: f.mobility.trim() || null,
       exercises_done: f.exercises, tolerance: f.tolerance.trim() || null, progress_note: f.note.trim() || null,
-      provenance: aiUsed ? 'ai_drafted_clinician_approved' : 'clinician_approved', created_by: practitioner?.name ?? null,
+      provenance: 'clinician_approved', created_by: practitioner?.name ?? null,
     });
     setSaving(false);
     if (error) { pushToast({ tone: 'critical', title: 'Could not save the session', detail: error.message }); return; }
     if (practitioner) await markSeen(appointments, plan.patient_id, practitioner.id, clinicNow());
     await logAudit('therapy-session-recorded', `${plan.condition ?? ''} session ${sessionCount + 1}`);
     pushToast({ tone: 'ok', title: `Session ${sessionCount + 1} saved` });
-    setF(blank); setAiUsed(false);
+    setF(blank);
     onSaved();
   }
 
   return (
     <Card className="mb-6" data-testid="record-session">
       <div className="flex items-start justify-between gap-3 flex-wrap">
-        <SectionHead title={`Record session ${sessionCount + 1}`} desc="Record the session with Naad and check the draft, or type it in. You sign it by saving." />
-        <div className="flex items-center gap-3">
-          {recording && <AmbientOrb active />}
-          {recording
-            ? <Btn variant="glow" onClick={stop} data-testid="stop-session-recording">Stop recording</Btn>
-            : <Btn variant="glow" onClick={start} data-testid="start-session-recording" disabled={capture.status === 'processing'}>{capture.status === 'processing' ? 'Transcribing…' : 'Start recording'}</Btn>}
-        </div>
+        <SectionHead title={`Session ${sessionCount + 1}`}
+          desc="Start the session and talk with your patient. Naad listens, fills in pain, movement, strength and exercises for you to check, and signing saves it here." />
+        <Link to={`/doctor?patient=${plan.patient_id}`} data-testid="start-session"
+          className="inline-flex items-center justify-center min-h-11 px-5 rounded-full font-semibold bg-accent text-on-accent hover:opacity-90">
+          Start session
+        </Link>
       </div>
-      {capture.error && <div className="mb-3 text-sm text-danger bg-danger-soft rounded-lg px-3 py-2" role="alert">{capture.error.message}</div>}
-      {aiUsed && <div className="mb-3 text-sm bg-accent-soft rounded-lg px-3 py-2" role="status">Naad drafted this from the recording. Check every field before saving.</div>}
-      <form onSubmit={save}>
-        <div className="grid md:grid-cols-3 gap-x-4">
-          <Field label="Pain now (0-10)"><input data-testid="session-pain" className={inputCls} inputMode="numeric" value={f.pain} onChange={set('pain')} placeholder="e.g. 4" /></Field>
-          <Field label="Range of motion"><input data-testid="session-rom" className={inputCls} value={f.rom} onChange={set('rom')} placeholder="e.g. Knee flexion 0-110 deg" /></Field>
-          <Field label="Strength"><input className={inputCls} value={f.strength} onChange={set('strength')} placeholder="e.g. Quadriceps 4/5" /></Field>
-          <Field label="Mobility / function"><input className={inputCls} value={f.mobility} onChange={set('mobility')} placeholder="e.g. Stairs one at a time" /></Field>
-          <Field label="Tolerance"><input className={inputCls} value={f.tolerance} onChange={set('tolerance')} placeholder="e.g. Good, mild ache after" /></Field>
-        </div>
-        <div className="mt-3">
-          <span className="block text-[13px] font-semibold text-ink-soft mb-1.5">Exercises done</span>
-          <div className="flex flex-wrap gap-2">
-            {exerciseChoices.map((name) => {
-              const on = f.exercises.includes(name);
-              return (
-                <button type="button" key={name} aria-pressed={on}
-                  onClick={() => setF((x) => ({ ...x, exercises: on ? x.exercises.filter((n) => n !== name) : [...x.exercises, name] }))}
-                  className={`min-h-11 px-3 rounded-full border text-sm font-medium ${on ? 'bg-accent text-on-accent border-accent' : 'border-line-strong text-ink'}`}>
-                  {name}
-                </button>
-              );
-            })}
-            {exerciseChoices.length === 0 && <span className="text-sm text-ink-soft">Add exercises to the home programme to tick them here.</span>}
+      <details className="mt-2" data-testid="type-session">
+        <summary className="cursor-pointer min-h-11 flex items-center text-sm font-semibold text-ink-soft">Add a session by hand instead (no recording, or from paper)</summary>
+        <form onSubmit={save} className="mt-2">
+          <div className="grid md:grid-cols-3 gap-x-4">
+            <Field label="Pain now (0-10)"><input data-testid="session-pain" className={inputCls} inputMode="numeric" value={f.pain} onChange={set('pain')} placeholder="e.g. 4" /></Field>
+            <Field label="Range of motion"><input data-testid="session-rom" className={inputCls} value={f.rom} onChange={set('rom')} placeholder="e.g. Knee flexion 0-110 deg" /></Field>
+            <Field label="Strength"><input className={inputCls} value={f.strength} onChange={set('strength')} placeholder="e.g. Quadriceps 4/5" /></Field>
+            <Field label="Mobility / function"><input className={inputCls} value={f.mobility} onChange={set('mobility')} placeholder="e.g. Stairs one at a time" /></Field>
+            <Field label="Tolerance"><input className={inputCls} value={f.tolerance} onChange={set('tolerance')} placeholder="e.g. Good, mild ache after" /></Field>
           </div>
-        </div>
-        <Field label="Progress note"><textarea data-testid="session-note" className={`${inputCls} min-h-24`} value={f.note} onChange={set('note')} placeholder="How the session went and what's next" /></Field>
-        <Btn type="submit" variant="glow" className="mt-4" disabled={saving || recording} data-testid="save-session">{saving ? 'Saving…' : 'Save session'}</Btn>
-      </form>
+          <div className="mt-3">
+            <span className="block text-[13px] font-semibold text-ink-soft mb-1.5">Exercises done</span>
+            <div className="flex flex-wrap gap-2">
+              {exerciseChoices.map((name) => {
+                const on = f.exercises.includes(name);
+                return (
+                  <button type="button" key={name} aria-pressed={on}
+                    onClick={() => setF((x) => ({ ...x, exercises: on ? x.exercises.filter((n) => n !== name) : [...x.exercises, name] }))}
+                    className={`min-h-11 px-3 rounded-full border text-sm font-medium ${on ? 'bg-accent text-on-accent border-accent' : 'border-line-strong text-ink'}`}>
+                    {name}
+                  </button>
+                );
+              })}
+              {exerciseChoices.length === 0 && <span className="text-sm text-ink-soft">Add exercises to the home programme to tick them here.</span>}
+            </div>
+          </div>
+          <Field label="Progress note"><textarea data-testid="session-note" className={`${inputCls} min-h-24`} value={f.note} onChange={set('note')} placeholder="How the session went and what's next" /></Field>
+          <Btn type="submit" variant="glow" className="mt-4" disabled={saving} data-testid="save-session">{saving ? 'Saving…' : 'Save session'}</Btn>
+        </form>
+      </details>
     </Card>
   );
 }

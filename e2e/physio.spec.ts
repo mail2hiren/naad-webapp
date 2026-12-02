@@ -22,9 +22,46 @@ test('caseload shows active plans, progress and the pending referral', async ({ 
   await expect(page.getByTestId('session-row')).toHaveCount(5);
 });
 
-test('recording a session adds it to the record and the progress', async ({ page }) => {
+test('Start session: the physio talks, the session record fills itself, signing saves it to the plan', async ({ page }) => {
   await loginPhysio(page);
   await page.getByTestId('plan-card').filter({ hasText: 'Rohan Joshi' }).click();
+  await page.getByTestId('start-session').click();
+  await expect(page).toHaveURL(/\/doctor$/);
+  await expect(page.getByTestId('patient-snapshot')).toContainText('3 therapy sessions');
+  await page.getByTestId('start-dictation').click();
+  await expect(page.getByTestId('live-transcript')).toContainText('Flexion ab 115 degree');
+  await page.getByTestId('stop-dictation').click();
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  const card = page.getByTestId('therapy-session');
+  await expect(card).toContainText('Session 4 of 12');
+  await expect(card.getByTestId('ts-pain')).toHaveValue('4');
+  await expect(card.getByTestId('ts-rom')).toHaveValue('Knee flexion 115 degrees');
+  await expect(card.getByTestId('ts-strength')).toHaveValue('Quadriceps strength 4/5');
+  await expect(card.getByTestId('ts-tolerance')).toHaveValue('Mild pain during step-ups');
+  await expect(card).toContainText('Flexion ab 115 degree hai');
+  await expect(card.getByRole('button', { name: 'Step-ups', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(card.getByRole('button', { name: 'Heel slides', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(card.getByTestId('ts-home')).toContainText('Update: Heel slides 3 × 10, daily');
+  await expect(card.getByTestId('ts-home')).toContainText('Add: Single-leg balance 3 × 30 s, daily');
+  await expect(card.getByTestId('ts-note')).toHaveValue(/^Pain 4\/10\./);
+  // The physio corrects one field by hand; signing keeps the correction.
+  await card.getByTestId('ts-rom').fill('Knee flexion 0-115 deg');
+  await page.getByTestId('authorize-route').click();
+  await expect(page.getByText(/Session 4 saved to the therapy plan/)).toBeVisible();
+
+  await page.getByTestId('nav-physio-caseload').click();
+  await page.getByTestId('plan-card').filter({ hasText: 'Rohan Joshi' }).click();
+  await expect(page.getByTestId('session-row')).toHaveCount(4);
+  await expect(page.getByTestId('session-row').first()).toContainText('Pain 4/10 · Knee flexion 0-115 deg');
+  await expect(page.getByTestId('session-row').first()).toContainText('drafted by Naad, approved by the physio');
+  await expect(page.getByTestId('programme-item').filter({ hasText: 'Single-leg balance' })).toHaveCount(1);
+});
+
+test('a session typed by hand on the plan adds it to the record and the progress', async ({ page }) => {
+  await loginPhysio(page);
+  await page.getByTestId('plan-card').filter({ hasText: 'Rohan Joshi' }).click();
+  await page.getByTestId('type-session').locator('summary').click();
   await page.getByTestId('session-pain').fill('3');
   await page.getByTestId('session-rom').fill('Knee flexion 0-118 deg');
   await page.getByRole('button', { name: 'Mini squats', exact: true }).click();

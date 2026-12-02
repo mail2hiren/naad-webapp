@@ -358,6 +358,7 @@ test('a physio session marks the visit seen, and the patient card shows the pack
   await expect(page).toHaveURL(/\/doctor$/);
   await page.getByTestId('nav-physio-caseload').click();
   await page.getByTestId('plan-card').filter({ hasText: 'Rohan Joshi' }).click();
+  await page.getByTestId('type-session').locator('summary').click();
   await page.getByTestId('session-pain').fill('3');
   await page.getByTestId('save-session').click();
   await expect(page.getByText(/Session \d+ saved/)).toBeVisible();
