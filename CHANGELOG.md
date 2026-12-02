@@ -5,6 +5,23 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-02
+
+End-to-end scenarios for every role, walked by hand and automated, with what they found fixed.
+
+### Added
+- `docs/specs/e2e-scenarios.md`: how each person uses Naad in a day, written as scenarios. It covers six whole-hospital journeys plus scenarios for the front desk, doctor, physiotherapist, pharmacist, ward, admin, patient and super admin. Each is marked tested, checked by hand, or a gap, and the gaps are listed by priority.
+- `e2e/journeys.spec.ts`, whole-hospital journeys in one page across role switches:
+  - **J1:** the doctor calls in, listens, approves the visit (the allergy stop works), signs; the pharmacy prepares and dispenses; the desk bills by UPI with a receipt.
+  - **J2:** the physio accepts a referral and plans; a home exercise is added; a live physio session runs with no prescription and a 3-day follow-up; nothing empty reaches the pharmacy; the patient sees the new exercise.
+
+### Fixed
+- **Physiotherapists no longer get a Prescription tab or medicine drafts** (physiotherapists do not prescribe), and sign-off no longer mentions the pharmacy for them.
+- **A visit with no medicines no longer sends an empty order to the pharmacy**, for doctors and physios alike. The patient is marked done instead of "at pharmacy".
+- **A therapy patient is no longer shown as a "first visit".** "Before you start" counts therapy sessions and shows the last session (date, pain, range of motion). The two-line brief summarises the sessions so far and the pain trend.
+- Demo: the physiotherapist's recorded session plays a physiotherapy conversation (Rohan's ACL rehab: pain 4/10, flexion 115°, quadriceps 4/5, home exercises, next session in 3 days) instead of the knee doctor's consult. The Whisperer ticks the physio questions from it.
+- Demo: Kavita was both "in consultation" and "waiting" on the physio's day; her record now says waiting, matching her checked-in appointment.
+
 ## [0.18.0] - 2026-11-30
 
 Documents both ways: real files, sent by patients and by the hospital. No AI reads documents: the doctor reads them and decides what goes in the record.

@@ -104,7 +104,7 @@ export const patients: PatientRow[] = [
     // progress) with rehab exercises partially filled -- shows the
     // Physiotherapy quality-gate flags without needing any typing.
     id: 'p-kavita', org_id: ORG_ID, auth_user_id: 'auth-kavita', mrn: 'DGY-1008', name: 'Kavita Deshmukh', age: 39, gender: 'Female', phone: '99110 33218',
-    conditions: [], allergies: [], medications: [], queue_status: 'with_doctor', urgency_level: 'routine',
+    conditions: [], allergies: [], medications: [], queue_status: 'waiting_doctor', urgency_level: 'routine',
     draft_summary: null, assigned_practitioner_id: 'pr-physio', preferred_language: 'en', phone_verified: true,
     journey_stage: null, journey_stage_history: [], discharged_at: null, discharge_summary: null,
     intake_state: { rawTranscriptStream: 'Post-op knee arthroscopy, week 3 rehab session.', completenessCheck: { identity: true, complaint: true, timeline: true, reports: true }, doctorQueryActive: false, doctorQueryNote: '', doctorResponseClearance: '' },

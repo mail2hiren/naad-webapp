@@ -27,13 +27,15 @@ export function PatientSnapshot({ patient, myId }: { patient: PatientRow; myId: 
   const vitals = [...extras.vitals].sort((a, b) => b.taken_at.localeCompare(a.taken_at))[0];
   const results = [...extras.labOrders].sort((a, b) => b.ordered_at.localeCompare(a.ordered_at)).slice(0, 4);
   const openFu = followUps.filter((f) => f.patient_id === patient.id && f.status === 'open');
+  const sessions = [...extras.sessions].filter((x) => x.patient_id === patient.id).sort((a, b) => b.date.localeCompare(a.date));
+  const lastSession = sessions[0];
   return (
     <Card data-testid="patient-snapshot">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-bold text-ink">Before you start</h2>
-        <span className="text-[13px] text-ink-soft">{past.length} earlier visit{past.length === 1 ? '' : 's'}{past.length ? ` · first ${d(past[past.length - 1].started_at)}` : ''}</span>
+        <span className="text-[13px] text-ink-soft">{past.length} earlier visit{past.length === 1 ? '' : 's'}{past.length ? ` · first ${d(past[past.length - 1].started_at)}` : ''}{sessions.length ? ` · ${sessions.length} therapy session${sessions.length === 1 ? '' : 's'}` : ''}</span>
       </div>
-      {past.length > 0 && (
+      {(past.length > 0 || sessions.length > 0) && (
         <p className="mt-2 text-sm text-ink" data-testid="snapshot-brief">
           {brief({ patient, encounters, prescriptions, labs: extras.labOrders, vitals: extras.vitals, sessions: extras.sessions, doctorName: doc, now: clinicNow() })}
         </p>
@@ -45,7 +47,9 @@ export function PatientSnapshot({ patient, myId }: { patient: PatientRow; myId: 
         <div><dt className="text-[12px] font-semibold uppercase tracking-wider text-ink-soft">Problems</dt><dd className="text-ink">{patient.conditions.join(', ') || 'None recorded'}</dd></div>
         <div><dt className="text-[12px] font-semibold uppercase tracking-wider text-ink-soft">Regular medicines</dt><dd className="text-ink">{patient.medications.join(', ') || 'None recorded'}</dd></div>
         <div data-testid="snapshot-last-visit"><dt className="text-[12px] font-semibold uppercase tracking-wider text-ink-soft">Last visit</dt>
-          <dd className="text-ink">{last ? <>{d(last.started_at)} · {doc(last.practitioner_id)}{(lastDx.length ? lastDx : lastAssessment).slice(0, 2).map((x) => <span key={x} className="block text-[13px] text-ink-soft">{x}</span>)}</> : 'First visit'}</dd></div>
+          <dd className="text-ink">{last ? <>{d(last.started_at)} · {doc(last.practitioner_id)}{(lastDx.length ? lastDx : lastAssessment).slice(0, 2).map((x) => <span key={x} className="block text-[13px] text-ink-soft">{x}</span>)}</>
+            : lastSession ? <>Therapy session · {d(lastSession.date)}{lastSession.pain_score != null ? ` · pain ${lastSession.pain_score}/10` : ''}{lastSession.rom ? <span className="block text-[13px] text-ink-soft">{lastSession.rom}</span> : null}</>
+              : 'First visit'}</dd></div>
         <div><dt className="text-[12px] font-semibold uppercase tracking-wider text-ink-soft">Last prescription</dt>
           <dd className="text-ink">{lastRx ? lastRx.items.map((i) => i.name).filter(Boolean).join(', ') || '—' : 'None'}</dd></div>
         <div data-testid="snapshot-vitals"><dt className="text-[12px] font-semibold uppercase tracking-wider text-ink-soft">Last vitals</dt>

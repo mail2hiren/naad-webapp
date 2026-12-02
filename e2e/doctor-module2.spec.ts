@@ -98,11 +98,8 @@ test.describe('Doctor Portal — specialty consoles (Module 2)', () => {
     await page.waitForTimeout(600);
 
     // Complete the visit so the note becomes readable from the patient side.
-    await page.getByTestId('tab-prescription').click();
-    if (await page.getByText('+ Add Medicine').count() > 0 && (await page.locator('input[placeholder="Name"]').count()) === 0) {
-      await page.getByText('+ Add Medicine').click();
-      await page.locator('input[placeholder="Name"]').first().fill('Paracetamol');
-    }
+    // A physiotherapist has no prescription tab: physiotherapists do not prescribe.
+    await expect(page.getByTestId('tab-prescription')).toHaveCount(0);
     await page.getByTestId('authorize-route').click();
     await expect(page.getByText('Authorized & routed')).toBeVisible();
     await page.getByTestId('sign-out').click();

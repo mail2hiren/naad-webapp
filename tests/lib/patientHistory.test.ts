@@ -57,3 +57,12 @@ test('Ask the chart answers from the record, in English or Hinglish, with source
   assert.match(askChart('any acidity?', h).answer, /Found in the record: .*Acidity/i);
   assert.equal(askChart('MRI spine?', h).answer, "That is not in this patient's record.");
 });
+
+test('a therapy patient with no doctor visits is not a "first visit"', () => {
+  const sessions = [
+    { id: 's1', org_id: 'org1', patient_id: 'p-rohan', plan_id: 'pl', date: '2026-08-10', pain_score: 6, rom: 'Knee flexion 0-90 deg' },
+    { id: 's2', org_id: 'org1', patient_id: 'p-rohan', plan_id: 'pl', date: '2026-08-24', pain_score: 4, rom: 'Knee flexion 0-110 deg' },
+  ] as never[];
+  const b = brief({ ...h, patient: { id: 'p-rohan', conditions: [], allergies: [], medications: [] } as never, encounters: [], prescriptions: [], labs: [], vitals: [], sessions });
+  assert.match(b, /2 therapy sessions so far, last 5 days ago; pain 6 → 4\/10; Knee flexion 0-110 deg\./);
+});
