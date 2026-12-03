@@ -23,7 +23,7 @@ export const GROUPS: { title: string; types: FactType[] }[] = [
 export const MUST_NOT_MISS: FactType[] = ['red_flag', 'allergy', 'prescription', 'medication', 'order'];
 
 const PREFIX: Partial<Record<FactType, string>> = {
-  allergy: 'Allergy', medication: 'Takes', family_history: 'Family history', social_history: 'Social',
+  history: 'Past history', allergy: 'Allergy', medication: 'Takes', family_history: 'Family history', social_history: 'Social',
   vital: 'Vital', order: 'Order', prescription: 'Rx (said)', advice: 'Advice', follow_up: 'Follow-up', red_flag: 'RED FLAG',
 };
 

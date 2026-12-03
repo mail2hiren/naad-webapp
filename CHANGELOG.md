@@ -5,6 +5,26 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-03
+
+History reads like a clinical history, not a paragraph.
+
+### Added
+- **The note's History is shown the way clinicians read a history** (`src/components/doctor/HistoryFlow.tsx`, rules in `src/lib/historyView.ts`):
+  - **warnings first:** allergies and red flags in red;
+  - **the complaint** in one line;
+  - **the story** as a connected flow, in the order a pain history is taken, each step tagged: site, onset, character, radiation, associated, timing, worse with, better with, severity;
+  - **Denies** on one line;
+  - **Medicines**;
+  - **Background:** past, family, social, vitals.
+
+  Each point shows the patient's words when it came from the conversation. Tap a point to change it, type a new point to add it, or use "Edit as text" for the whole text. The text is still what is saved, so typed notes, facts added from the conversation and the AI's draft all read this way.
+- Past visits on the chart show their history the same way, read-only.
+
+### Changed
+- "Add to note" no longer repeats a point the history already says (for example, from the AI's draft). Allergies, red flags, medicines and denials always get their own line. Past illnesses are written as "Past history: …".
+- Demo: the knee draft now matches the knee conversation (2 months, no fall). Before, it said 3 weeks after a fall, and Neha's draft followed her front-desk complaint (palpitations).
+
 ## [0.20.1] - 2026-12-02
 
 Long notes stay compact but are easy to read and edit.
