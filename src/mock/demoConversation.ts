@@ -47,9 +47,36 @@ export const DEMO_FACTS = [
 ];
 
 /** A stand-in for the Anthropic API: answers with the canned facts. */
-export const demoClaudeFetch = (async () => Response.json({
+/** The physiotherapist's demo: Rohan's ACL rehab session (Hinglish). */
+export const DEMO_TURNS_PHYSIO = [
+  { speaker: 'clinician', text: 'Rohan, aaj ghutna kaisa hai? Dard kitna hai, zero se das mein?' },
+  { speaker: 'patient', text: 'Aaj chaar hai. Seedhiyan utarte waqt thoda zyada hota hai.' },
+  { speaker: 'clinician', text: 'Kaunsi movement mein sabse zyada dikkat hai?' },
+  { speaker: 'patient', text: 'Pura modne mein, aur squat karne mein.' },
+  { speaker: 'clinician', text: 'Baithne se badhta hai ya chalne se?' },
+  { speaker: 'patient', text: 'Zyada der baithne ke baad akdan aa jaati hai, chalne se theek ho jata hai.' },
+  { speaker: 'clinician', text: 'Flexion ab 115 degree hai, quadriceps strength 4 by 5. Aaj step-ups aur single leg balance karenge.' },
+  { speaker: 'patient', text: 'Step-ups mein halka dard hua par theek tha.' },
+  { speaker: 'clinician', text: 'Ghar pe roz heel slides teen set dus baar karo, aur single leg balance tees second. Agla session teen din baad.' },
+] as const;
+
+export const DEMO_FACTS_PHYSIO = [
+  { type: 'symptom', label: 'knee pain', detail: '4/10', turn: 1, quote: 'Aaj chaar hai', certainty: s },
+  { type: 'symptom', label: 'worse going downstairs', turn: 1, quote: 'Seedhiyan utarte waqt thoda zyada hota hai', certainty: s },
+  { type: 'symptom', label: 'difficulty bending and squatting', turn: 3, quote: 'Pura modne mein, aur squat karne mein', certainty: s },
+  { type: 'symptom', label: 'stiffness after sitting', turn: 5, quote: 'Zyada der baithne ke baad akdan aa jaati hai', certainty: s },
+  { type: 'exam_finding', label: 'knee flexion 115 degrees', turn: 6, quote: 'Flexion ab 115 degree hai', certainty: s },
+  { type: 'exam_finding', label: 'quadriceps strength 4/5', turn: 6, quote: 'quadriceps strength 4 by 5', certainty: s },
+  { type: 'symptom', label: 'mild pain during step-ups', turn: 7, quote: 'Step-ups mein halka dard hua par theek tha', certainty: s },
+  { type: 'advice', label: 'heel slides at home', detail: '3 sets of 10, daily', turn: 8, quote: 'Ghar pe roz heel slides teen set dus baar karo', certainty: s },
+  { type: 'advice', label: 'single leg balance', detail: '30 seconds', turn: 8, quote: 'single leg balance tees second', certainty: s },
+  { type: 'follow_up', label: 'next session', detail: 'in 3 days', turn: 8, quote: 'Agla session teen din baad', certainty: s },
+];
+
+/** A stand-in for the Anthropic API: answers with the canned facts for whichever demo conversation it was sent. */
+export const demoClaudeFetch = (async (_url: string, init?: RequestInit) => Response.json({
   stop_reason: 'tool_use',
-  content: [{ type: 'tool_use', name: 'record_facts', input: { facts: DEMO_FACTS } }],
+  content: [{ type: 'tool_use', name: 'record_facts', input: { facts: String(init?.body ?? '').includes('Flexion ab 115') ? DEMO_FACTS_PHYSIO : DEMO_FACTS } }],
   usage: { input_tokens: 0, output_tokens: 0 },
 })) as unknown as typeof fetch;
 
@@ -62,6 +89,8 @@ const DEMO_ANSWERS: { question: RegExp; asked: RegExp; answer: string }[] = [
   { question: /stiff/i, asked: /akdan/i, answer: 'yes, about 30 minutes in the morning' },
   { question: /giving-way|locking|lock/i, asked: /lock hota/i, answer: 'no, never' },
   { question: /radiat|travel|leg/i, asked: /pair mein|neeche jata/i, answer: 'pain travels down the leg' },
+  { question: /movement|motions/i, asked: /kaunsi movement/i, answer: 'full bending and squatting' },
+  { question: /sitting or walking|pain triggers/i, asked: /baithne se/i, answer: 'worse after long sitting, better walking' },
 ];
 export function demoWhisper(questions: string[], turns: { speaker: string; text: string }[]) {
   return questions.map((q, index) => {

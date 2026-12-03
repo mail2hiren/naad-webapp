@@ -193,7 +193,15 @@ export function brief(h: HistoryInput): string {
     problems.length ? problems.join(', ') : 'No problems recorded',
     meds.length || regular.length ? `on ${[...meds, ...regular].join(', ')}` : 'no regular medicines',
   ].join('; ');
-  if (!v.length) return `${first}. First visit.`;
+  if (!v.length) {
+    // A therapy patient's story is their sessions, not doctor visits.
+    const ses = h.sessions.filter((x) => x.patient_id === h.patient.id).sort((a, b) => a.date.localeCompare(b.date));
+    if (!ses.length) return `${first}. First visit.`;
+    const last = ses[ses.length - 1];
+    const pains = ses.map((x) => x.pain_score).filter((p): p is number => p != null);
+    const painLine = pains.length >= 2 ? `; pain ${pains[0]} → ${pains[pains.length - 1]}/10` : pains.length ? `; pain ${pains[0]}/10` : '';
+    return `${first}. ${ses.length} therapy session${ses.length === 1 ? '' : 's'} so far, last ${daysBetween(last.date, h.now)} days ago${painLine}${last.rom ? `; ${last.rom}` : ''}.`;
+  }
   // Keep it to two lines: the first two changes, without the "before" values.
   const s = sinceLast(h).slice(1, 3).map((x) => x.text.replace(/\s*\(before:.*\)/, '').replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase()));
   const ago = daysBetween(v[v.length - 1].started_at, h.now);

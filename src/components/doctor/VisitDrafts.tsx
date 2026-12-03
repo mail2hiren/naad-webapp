@@ -12,15 +12,18 @@ import { draftCount } from '../../lib/visitDrafts';
 export type DraftKind = 'rx' | 'test' | 'followUp' | 'advice';
 export type AnyDraft = RxDraft | TestDraft | FollowUpDraft | AdviceDraft;
 
-export function VisitDrafts({ drafts, allergies, currentRx, canOrderTests, onApprove, onDismiss }: {
+export function VisitDrafts({ drafts: all, allergies, currentRx, canOrderTests, canPrescribe = true, onApprove, onDismiss }: {
   drafts: Drafts;
   allergies: string[];
   currentRx: { name: string }[];
   canOrderTests: boolean;
+  /** Physiotherapists do not prescribe: no medicine drafts for them. */
+  canPrescribe?: boolean;
   onApprove: (kind: DraftKind, draft: AnyDraft) => Promise<void>;
   onDismiss: (kind: DraftKind, draft: AnyDraft) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const drafts = canPrescribe ? all : { ...all, rx: [] };
   const total = draftCount(drafts);
   if (!total) return null;
   const tests = canOrderTests ? drafts.tests : [];

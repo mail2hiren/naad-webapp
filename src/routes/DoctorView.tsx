@@ -28,7 +28,7 @@ import { addFollowUp } from '../lib/deskActions';
 import { useAmbientFacts, turnsFromDiarized, type FactRow } from '../hooks/useAmbientFacts';
 import { factLine, gaps as factGaps, mustNotMiss, noteSections, noteText } from '../lib/factsNote';
 import { contradictions as factContradictions, parseTranscript, type CheckedFact, type Turn } from '../../supabase/functions/ambient-facts/facts.ts';
-import { DEMO_TURNS } from '../mock/demoConversation';
+import { DEMO_TURNS, DEMO_TURNS_PHYSIO } from '../mock/demoConversation';
 import { ConsultationQualityGate, type QualityFlag } from './doctor/ConsultationQualityGate';
 import { normalizeClinicalNote, toBullets } from '../lib/clinicalNote';
 import { STAGE_LABEL, fmtDateTime, stagePillTone } from '../lib/journey';
@@ -145,6 +145,9 @@ export default function DoctorView() {
     encounterId: encounter?.id ?? null,
     onStream: (stream) => { if (stream) liveAttachRef.current(stream); },
   });
+  const isPhysio = practitioner?.role === 'physio';
+  /** Demo mode's scripted conversation: a physio session for the physiotherapist, a knee consult otherwise. */
+  const demoScript = () => (isPhysio ? DEMO_TURNS_PHYSIO : DEMO_TURNS).map((t) => ({ ...t }));
   const captureStage = practitioner?.specialty === 'Physiotherapy' ? 'physio' as const : 'consult' as const;
   // What was said, as facts with evidence, for the doctor to review (Phase A).
   const factsTray = useAmbientFacts(activePatientId, practitioner?.name ?? '');
@@ -484,7 +487,7 @@ export default function DoctorView() {
       await logAudit('start-dictation', patient.name);
       pushToast({ tone: 'ok', title: 'Ambient session started', detail: patient.name });
       if (!scriptedAmbient) await realCapture.start();
-      else live.simulate(DEMO_TURNS.map((t) => ({ ...t })), import.meta.env.MODE === 'test' ? 120 : 1800);
+      else live.simulate(demoScript(), import.meta.env.MODE === 'test' ? 120 : 1800);
     } finally {
       setStartBusy(false);
     }
@@ -503,11 +506,11 @@ export default function DoctorView() {
         segmentsRef.current += 1;
       }
     } else if (scriptedAmbient) {
-      liveDone = live.detach(DEMO_TURNS.map((t) => ({ ...t })));
+      liveDone = live.detach(demoScript());
       // Demo mode: show a realistic AI draft instead of an empty note (the script plays once per visit).
       if (segmentsRef.current === 0) {
         if (import.meta.env.MODE !== 'test') applyExtraction(demoExtractionFor(practitioner?.specialty, patient?.triage?.complaints ?? ''));
-        extractFacts(DEMO_TURNS.map((t) => ({ ...t })), 'audio');
+        extractFacts(demoScript(), 'audio');
       }
       segmentsRef.current += 1;
     }
@@ -522,7 +525,7 @@ export default function DoctorView() {
     setNotAskedOpen(false);
     setQualityGateOpen(false);
     setDictationPaused(false);
-    if (scriptedAmbient) live.simulate(DEMO_TURNS.map((t) => ({ ...t })), import.meta.env.MODE === 'test' ? 120 : 1800);
+    if (scriptedAmbient) live.simulate(demoScript(), import.meta.env.MODE === 'test' ? 120 : 1800);
     else void realCapture.start();
   }
 
@@ -585,10 +588,14 @@ export default function DoctorView() {
           status: 'sent_to_pharmacy', approved_by: practitioner.name, approved_at: nowIso, items,
         }).eq('id', prescription.id);
       }
-      await supabase.from('pharmacy_orders').insert({
-        id: `po-${Date.now()}`, org_id: orgId, prescription_id: prescription?.id ?? '', patient_id: activePatientId,
-        status: 'received', items, exception_note: '', updated_at: nowIso, prep_started_at: null, ready_at: null,
-      });
+      // Only a visit with medicines goes to the pharmacy.
+      const hasMedicines = items.some((i) => i.name.trim());
+      if (hasMedicines) {
+        await supabase.from('pharmacy_orders').insert({
+          id: `po-${Date.now()}`, org_id: orgId, prescription_id: prescription?.id ?? '', patient_id: activePatientId,
+          status: 'received', items, exception_note: '', updated_at: nowIso, prep_started_at: null, ready_at: null,
+        });
+      }
       await supabase.from('encounters').update({
         status: 'completed', consultation_fee: practitioner.consult_fee ?? 0, payment_status: 'unpaid',
       }).eq('id', encounter.id);
@@ -597,7 +604,7 @@ export default function DoctorView() {
       // Ward patients don't route through pharmacy pickup -- ward/reception
       // staff handle their medication, so their queue_status stays 'admitted'.
       if (!isWardPatient) {
-        await supabase.from('patients').update({ queue_status: 'at_pharmacy' }).eq('id', activePatientId);
+        await supabase.from('patients').update({ queue_status: hasMedicines ? 'at_pharmacy' : 'done' }).eq('id', activePatientId);
       }
       await supabase.from('notifications').insert({
         id: `nt-${Date.now()}`, org_id: orgId, patient_id: activePatientId, practitioner_id: null,
@@ -860,7 +867,8 @@ export default function DoctorView() {
                   { id: 'session', label: 'Session & Note' },
                   { id: 'history', label: 'History' },
                   { id: 'orders', label: 'Diagnosis & orders' },
-                  { id: 'prescription', label: 'Prescription' },
+                  // Physiotherapists do not prescribe medicines.
+                  ...(isPhysio ? [] : [{ id: 'prescription' as const, label: 'Prescription' }]),
                   { id: 'referral', label: 'Referral' },
                 ]}
                 activeId={activeTab}
@@ -984,6 +992,7 @@ export default function DoctorView() {
                       allergies={patient.allergies ?? []}
                       currentRx={rxDraft ?? []}
                       canOrderTests={practitioner?.role === 'surgeon'}
+                      canPrescribe={!isPhysio}
                       onApprove={approveDraft}
                       onDismiss={dismissDraft}
                     />
@@ -1226,7 +1235,7 @@ export default function DoctorView() {
               <div className="text-ink font-semibold text-[15px] mb-1">Sign and finish</div>
               <p className="text-ink-soft text-sm">
                 {practitioner?.specialty === 'Physiotherapy'
-                  ? 'Signs this session note and closes the visit. Any medicines you added go to the pharmacy.'
+                  ? 'Signs this session note and closes the visit.'
                   : 'Signs this note, sends the prescription to the pharmacy and closes the visit.'}
               </p>
             </div>
