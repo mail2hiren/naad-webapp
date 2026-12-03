@@ -73,6 +73,23 @@ export function demoExtractionFor(specialty: string | null | undefined, complain
   }
 
   const joint = c.includes('hip') ? 'hip' : c.includes('shoulder') ? 'shoulder' : c.includes('back') ? 'lower back' : 'knee';
+  // The knee draft matches the demo conversation (DEMO_TURNS in demoConversation.ts).
+  if (joint === 'knee') {
+    return result({
+      chiefComplaint: 'Right knee pain',
+      hpi: 'Pain in the right knee for 2 months, much worse climbing stairs. Mild swelling. Morning stiffness for about 30 minutes, then settles.',
+      painLocation: 'Right knee',
+      painSeverity: 'Not stated',
+      painDuration: '2 months',
+      trauma: 'None, no fall',
+      aggravating: 'Climbing stairs',
+      relieving: 'Not stated',
+      functionalLimitation: 'Difficulty climbing stairs',
+      priorTreatment: 'None for the knee',
+      assessment: 'Findings are consistent with possible early osteoarthritis of the right knee. Not a confirmed diagnosis, clinical correlation required.',
+      plan: 'Suggested: standing X-ray of the knee, short course of pain relief, review in 2 weeks.',
+    }, 5.8);
+  }
   return result({
     chiefComplaint: `${joint[0].toUpperCase()}${joint.slice(1)} pain`,
     hpi: `Pain in the right ${joint} for about three weeks, worse over the last week. Started after a minor fall at home. Partial relief with painkillers.`,
@@ -80,9 +97,9 @@ export function demoExtractionFor(specialty: string | null | undefined, complain
     painSeverity: '6/10',
     painDuration: '3 weeks',
     trauma: 'Yes, following a minor fall at home',
-    aggravating: joint === 'knee' ? 'Climbing stairs, squatting' : 'Movement, lifting',
+    aggravating: 'Movement, lifting',
     relieving: 'Rest, painkillers',
-    functionalLimitation: joint === 'knee' ? 'Difficulty with stairs and sitting cross-legged' : 'Difficulty with daily activities',
+    functionalLimitation: 'Difficulty with daily activities',
     priorTreatment: 'Paracetamol as needed, partial relief',
     assessment: `Findings are consistent with a possible soft-tissue injury of the ${joint}. Not a confirmed diagnosis, clinical correlation required.`,
     plan: `Suggested: X-ray of the ${joint}, physiotherapy referral, review in 2 weeks.`,

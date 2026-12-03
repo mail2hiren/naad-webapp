@@ -12,6 +12,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { sessionsOf, usePhysio } from '../hooks/usePhysio';
 import { TherapySessionCard } from '../components/doctor/TherapySessionCard';
 import { NoteBox } from '../components/NoteBox';
+import { HistoryFlow } from '../components/doctor/HistoryFlow';
 import { blankSessionForm, mergeProgramme, sessionFormHasContent, sessionFromFacts, type SessionForm } from '../lib/therapySession';
 import { AmbientOrb, Btn, BulletList, BulletListEditor, Card, Collapsible, Field, Modal, Pill, Tabs, inputCls } from '../components/ui';
 import { ClinicalAssistantSidebar, useWhispererPrompts } from './doctor/ClinicalAssistantSidebar';
@@ -29,7 +30,7 @@ import { VisitDrafts, type AnyDraft, type DraftKind } from '../components/doctor
 import { draftsFromFacts, type AdviceDraft, type FollowUpDraft, type RxDraft, type TestDraft } from '../lib/visitDrafts';
 import { addFollowUp } from '../lib/deskActions';
 import { useAmbientFacts, turnsFromDiarized, type FactRow } from '../hooks/useAmbientFacts';
-import { factLine, gaps as factGaps, mustNotMiss, noteSections, noteText } from '../lib/factsNote';
+import { factLine, labelOf, gaps as factGaps, mustNotMiss, noteSections, noteText } from '../lib/factsNote';
 import { contradictions as factContradictions, parseTranscript, type CheckedFact, type Turn } from '../../supabase/functions/ambient-facts/facts.ts';
 import { DEMO_TURNS, DEMO_TURNS_PHYSIO } from '../mock/demoConversation';
 import { ConsultationQualityGate, type QualityFlag } from './doctor/ConsultationQualityGate';
@@ -215,7 +216,10 @@ export default function DoctorView() {
     updateNote({
       soapSummary: {
         ...s,
-        history: addLines(s.history, sec.history.map(factLine)),
+        // A point the history already says (e.g. from the draft) is not repeated; warnings, medicines and denials always get their own line.
+        history: addLines(s.history, sec.history
+          .filter((f) => ['allergy', 'red_flag', 'medication'].includes(f.type) || f.negated || !s.history.toLowerCase().includes(labelOf(f).toLowerCase()))
+          .map(factLine)),
         examination: [...s.examination, ...sec.examination.map(factLine).filter((l) => !s.examination.includes(l))],
         plan: addLines(s.plan, sec.plan.map(factLine)),
       },
@@ -226,6 +230,8 @@ export default function DoctorView() {
   }
 
   // "Approve visit": drafts from what the doctor said (prescription, tests, follow-up, advice).
+  // The conversation's words behind each history point.
+  const historyFacts = useMemo(() => factsTray.facts.filter((f) => f.supported && f.review !== 'rejected').map((f) => ({ label: labelOf(f), quote: f.quote, negated: f.negated })), [factsTray.facts]);
   const visitDrafts = useMemo(() => draftsFromFacts(factsTray.facts, clinicToday()), [factsTray.facts]);
   // "Approve all" runs several approvals in a row: each must build on the latest prescription and advice.
   const rxLatest = useRef<PrescriptionItem[] | null>(null);
@@ -536,7 +542,8 @@ export default function DoctorView() {
       liveDone = live.detach(demoScript());
       // Demo mode: show a realistic AI draft instead of an empty note (the script plays once per visit).
       if (segmentsRef.current === 0) {
-        if (import.meta.env.MODE !== 'test') applyExtraction(demoExtractionFor(practitioner?.specialty, patient?.triage?.complaints ?? ''));
+        // Both demo conversations are knee visits: the draft follows what was said, not the desk's complaint.
+        if (import.meta.env.MODE !== 'test') applyExtraction(demoExtractionFor(practitioner?.specialty, 'knee pain'));
         extractFacts(demoScript(), 'audio');
       }
       segmentsRef.current += 1;
@@ -879,7 +886,9 @@ export default function DoctorView() {
                           <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-x-4 gap-y-2.5">
                             <div>
                               <span className="text-[13px] font-semibold text-ink-soft block mb-1">History</span>
-                              <p className="text-ink-soft leading-relaxed">{h.clinical_note?.soapSummary?.history || '—'}</p>
+                              {h.clinical_note?.soapSummary?.history
+                                ? <div className="text-sm"><HistoryFlow readOnly value={h.clinical_note.soapSummary.history} testId="past-history-flow" /></div>
+                                : <p className="text-ink-soft">—</p>}
                             </div>
                             <div>
                               <span className="text-[13px] font-semibold text-ink-soft block mb-1">Examination</span>
@@ -1075,15 +1084,15 @@ export default function DoctorView() {
                           collapsing Precautions, and vice versa. */}
                       <Collapsible title="History · Examination · Assessment · Plan" testId="soap-section">
                         <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-x-4">
-                          <Field label="History">
-                            <NoteBox
-                              label="History"
-                              className="min-h-[70px]"
-                              data-testid="note-history"
+                          {/* History reads as a clinical history (warnings, complaint, story, denies, medicines, background); full width. */}
+                          <div className="mt-2.5 @2xl:col-span-2">
+                            <span className="block text-[13px] font-semibold text-ink-soft mb-1.5">History</span>
+                            <HistoryFlow
                               value={noteDraft.soapSummary.history}
                               onChange={(v) => updateNote({ soapSummary: { ...noteDraft.soapSummary, history: v } })}
+                              facts={historyFacts}
                             />
-                          </Field>
+                          </div>
                           <Field label="Examination">
                             <BulletListEditor
                               items={noteDraft.soapSummary.examination}

@@ -209,8 +209,8 @@ test.describe('Doctor — real ambient capture', () => {
     expect(calls[0].bodyBytes).toBeGreaterThan(500);
 
     const soap = page.getByTestId('soap-section');
-    await expect(soap.locator('textarea').first()).toHaveValue(/Three weeks of pain on overhead reaching/);
-    await expect(soap.locator('textarea').first()).toHaveValue(/Pain severity: 6\/10/);
+    await expect(page.getByTestId('history-flow')).toContainText(/Three weeks of pain on overhead reaching/);
+    await expect(page.getByTestId('history-flow').locator('[data-tag="Severity"]')).toContainText('6/10');
     await expect(soap.getByTestId('bullet-input').first()).toHaveValue(/possible rotator cuff irritation/);
     await expect(soap.locator('textarea').last()).toHaveValue(/Consider imaging/);
     await expect(soap).toContainText('No examination findings added yet.'); // exam stays clinician-only
@@ -231,7 +231,7 @@ test.describe('Doctor — real ambient capture', () => {
     expect(calls[0].headers['x-encounter-id']).toBeTruthy();
 
     const soap = page.getByTestId('soap-section');
-    await expect(soap.locator('textarea').first()).toHaveValue(/range of motion is progressing/);
+    await expect(page.getByTestId('history-flow')).toContainText(/range of motion is progressing/);
     await expect.poll(async () => (await soap.getByTestId('bullet-input').evaluateAll(
       (els) => els.map((e) => (e as HTMLInputElement).value),
     )).join(' | ')).toMatch(/ROM: 10-110 degrees/);
@@ -252,7 +252,7 @@ test.describe('Doctor — real ambient capture', () => {
     await page.getByTestId('typed-dictation-text').fill('Right shoulder pain for three weeks.');
     await page.getByTestId('submit-typed-dictation').click();
     await expect(page.getByText('Ambient AI extraction complete')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByTestId('soap-section').locator('textarea').first()).toHaveValue(/Three weeks of pain/);
+    await expect(page.getByTestId('history-flow')).toContainText(/Three weeks of pain/);
     expect(calls).toHaveLength(1);
     expect(calls[0].headers['content-type']).toMatch(/^text\/plain/);
 

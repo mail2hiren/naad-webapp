@@ -48,8 +48,8 @@ test('facts come with evidence; an invented one is set aside; accepted facts go 
   await tray.getByTestId('facts-add-to-note').click();
   await expect(page.getByText(/facts added to the note/)).toBeVisible();
   const soap = page.getByTestId('soap-section');
-  await expect(soap.locator('textarea').first()).toHaveValue(/Allergy: penicillin \(rash all over the body\)/);
-  await expect(soap.locator('textarea').first()).not.toHaveValue(/swelling/i);
+  await expect(page.getByTestId('history-flow')).toContainText(/Allergy: penicillin \(rash all over the body\)/);
+  await expect(page.getByTestId('history-flow')).not.toContainText(/swelling/i);
   await expect(soap.getByRole('textbox', { name: 'Examination finding 1', exact: true })).toHaveValue('Crepitus');
   await expect(tray.getByTestId('facts-left-out')).toHaveCount(0);
 
@@ -66,7 +66,42 @@ test('sign-off stops when an allergy or medicine said aloud is missing; one tap 
   await expect(dialog).toContainText('etoricoxib');
   await dialog.getByTestId('left-out-add').click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByTestId('soap-section').locator('textarea').first()).toHaveValue(/Allergy: penicillin/);
+  await expect(page.getByTestId('history-flow')).toContainText(/Allergy: penicillin/);
   await page.getByTestId('authorize-route').click();
   await expect(page.getByText('Authorized & routed')).toBeVisible();
+});
+
+test('History reads like a clinical history: warnings, complaint, story, denies, medicines, background; tap a point to edit', async ({ page }) => {
+  const tray = await startVisit(page);
+  await tray.getByTestId('facts-accept-all').click();
+  await tray.getByTestId('facts-add-to-note').click();
+  const h = page.getByTestId('history-flow');
+  await expect(h.getByTestId('hf-alert')).toHaveText('Allergy: penicillin (rash all over the body)');
+  await expect(h.getByTestId('hf-complaint')).toHaveText('Right knee pain (2 months)');
+  await expect(h).toContainText('Said: right knee mein do mahine se dard hai');
+  await expect(h.locator('[data-testid="hf-step"][data-tag="Worse with"]')).toContainText('Worse on stairs');
+  await expect(h.locator('[data-testid="hf-step"][data-tag="Timing"]')).toContainText('Morning stiffness (about 30 minutes)');
+  await expect(h.getByTestId('hf-denies')).toContainText('Night pain, Fall, Locking or giving way');
+  await expect(h.getByTestId('hf-medicine')).toHaveText('Metformin (500 mg twice daily)');
+  await expect(h.getByTestId('hf-background')).toHaveText('Diabetes');
+
+  // Tap a point, change it, Enter: the saved note changes only there.
+  await h.locator('[data-tag="Worse with"]').getByRole('button').click();
+  await page.getByTestId('hf-point-edit').fill('Worse on stairs and squatting');
+  await page.getByTestId('hf-point-edit').press('Enter');
+  await expect(h.locator('[data-tag="Worse with"]')).toContainText('Worse on stairs and squatting');
+  // Add a point; it lands in the story with its tag.
+  await h.getByTestId('hf-add').fill('Better with rest');
+  await h.getByTestId('hf-add').press('Enter');
+  await expect(h.locator('[data-tag="Better with"]')).toContainText('Better with rest');
+
+  // The whole text, for doctors who prefer to type.
+  await h.getByTestId('hf-edit-text').click();
+  await expect(page.getByTestId('note-history')).toHaveValue(/Worse on stairs and squatting\n[\s\S]*Better with rest$/);
+  await page.getByTestId('hf-show-flow').click();
+  await expect(h).toBeVisible();
+
+  const scan = await new AxeBuilder({ page }).include('[data-testid="history-flow"]')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
 });
