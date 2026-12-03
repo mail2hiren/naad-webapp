@@ -5,6 +5,19 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-11-30
+
+### Changed
+- **E-brochure rebuilt** (`public/brochure/`, https://naad.digiyaan.com/brochure/), more dramatic and ambient-first:
+  - a full-height opening ("Talk to your patient. Naad does the rest.") with a live caption typing a Hinglish consultation over the sound wave;
+  - the problem in one line;
+  - **one consultation in five acts**, each playing as it scrolls into view: live listening, facts with their evidence, the Whisperer ticking itself, the stop before sign-off when an allergy is missing, and Approve visit ending in "Signed";
+  - **"Nobody mentioned a fever. So Naad will not write one."**, with the word struck through as you scroll;
+  - **patient memory**: the two-line brief, Ask the chart with its source, a BP trend;
+  - the doctors/owners switch, the patient's path through the hospital (now with reports sent from the app), safety and the founding-partner pilot.
+- **Honesty fix:** "Data kept in India" is now "Records stored in India", with a note that speech and AI processing use specialist providers.
+- New test `e2e/brochure.spec.ts`: the page loads and passes WCAG 2.1 AA, with motion and with reduced motion.
+
 ## [0.18.0] - 2026-11-30
 
 Documents both ways: real files, sent by patients and by the hospital. No AI reads documents: the doctor reads them and decides what goes in the record.
