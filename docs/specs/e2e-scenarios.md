@@ -57,12 +57,12 @@ patients `ramesh|deepak|kavita@digiyaan.demo`, password `pass1234`.
 | P1 | Today's patients with tokens, call next | Hand |
 | P2 | Caseload: active plans, sessions done, pain trend, review dates, new referrals | OK `physio` |
 | P3 | Accept a referral and start a plan with goals | OK `physio` |
-| P4 | Record a session: pain, range of motion, strength, exercises, progress note | OK `physio` (on the therapy plan) |
+| P4 | Record a session: pain, range of motion, strength, exercises, progress note | OK `physio` (in the chart, saved to the plan; typed on the plan) |
 | P5 | Home programme from the exercise library; patient sees it in the app | OK `physio` |
 | P6 | Chart shows the patient's therapy so far, not "first visit" | **Fixed in this release** (was G1) |
 | P7 | No prescription tab: physiotherapists do not prescribe medicines | **Fixed in this release** (was G2) |
 | P8 | Demo session plays a physiotherapy conversation, not a doctor's | **Fixed in this release** (was G3) |
-| P9 | One place to record a session, ambient-first, saved to the plan | **Gap** (G4) |
+| P9 | One place to record a session, ambient-first, saved to the plan | **Fixed in 0.20.0** (was G4): `physio`, `journeys` J2 |
 | P10 | Outcome measures (Oswestry, KOOS, neck and shoulder scores) | **Gap** (G5) |
 
 ## E. Pharmacist
@@ -116,7 +116,7 @@ patients `ramesh|deepak|kavita@digiyaan.demo`, password `pass1234`.
 
 ## Gaps, by priority
 
-1. **G4 Physio records in two places.** The chart (Today's patients) has the new live engine but saves no therapy session; the therapy plan saves sessions but uses the older recording with no live view or evidence. Fix: one session screen on the plan, ambient-first, whose facts fill pain, range of motion, strength and exercises as drafts to approve.
+1. ~~**G4 Physio records in two places.**~~ **Fixed in 0.20.0.** The chart had the live engine but saved no therapy session; the plan saved sessions with an older recorder. Now the chart shows the plan's session card, filled from what was said (pain, range of motion, strength, function, exercises, home-programme changes), and signing saves it to the plan. "Start session" on the plan opens the chart.
 2. **G6 Substitution clearance.** A substitution that needs the doctor's clearance should go to the doctor (My day) to approve, not be cleared by the pharmacist.
 3. **G5 Physio outcome measures.** Oswestry, KOOS, neck and shoulder scores, asked conversationally and scored automatically, with trends.
 4. **G7 Ward round note by voice**, per bed, with orders.

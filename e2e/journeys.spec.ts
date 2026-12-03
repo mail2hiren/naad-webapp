@@ -100,8 +100,12 @@ test('J2 physiotherapy course: referral accepted, home programme, a live session
   await expect(drafts.locator('[data-kind="rx"]')).toHaveCount(0);
   await expect(drafts.locator('[data-kind="followUp"]')).toContainText('In 3 days');
   await drafts.getByTestId('drafts-approve-all').click();
+  // The session record filled itself from the conversation; signing saves it to his plan.
+  await expect(page.getByTestId('therapy-session').getByTestId('ts-pain')).toHaveValue('4');
   await page.getByTestId('authorize-route').click();
-  await expect(page.getByText('Authorized & routed')).toBeVisible();
+  await expect(page.getByText(/Session 4 saved to the therapy plan/)).toBeVisible();
+  await page.getByTestId('nav-physio-caseload').click();
+  await expect(page.getByTestId('plan-card').filter({ hasText: 'Rohan Joshi' })).toContainText('4 of 12');
   await signOut(page);
 
   // No empty order reached the pharmacy for Rohan.

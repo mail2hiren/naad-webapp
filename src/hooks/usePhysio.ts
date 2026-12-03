@@ -27,6 +27,7 @@ export function usePhysio(orgId: string) {
   useEffect(() => { queueMicrotask(() => { void reload(); }); }, [reload]);
 
   useEffect(() => {
+    if (!orgId) return;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const upsert = <T extends { id: string | number }>(set: React.Dispatch<React.SetStateAction<T[]>>) => (payload: any) => {
       set((prev) => {
@@ -40,7 +41,7 @@ export function usePhysio(orgId: string) {
       supabase.channel(channelName('rt-exercise_library')).on('postgres_changes', { event: '*', schema: 'public', table: 'exercise_library' }, upsert(setExercises)).subscribe(),
     ];
     return () => { channels.forEach((ch) => supabase.removeChannel(ch)); };
-  }, []);
+  }, [orgId]);
 
   return { plans, sessions, exercises, loaded, reload };
 }
