@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
 
 /**
@@ -112,23 +112,36 @@ export function BulletListEditor({
   /** Accessible name prefix for each row's input and remove button. */
   itemLabel?: string;
 }) {
-  function add() { onChange([...items, '']); }
+  const box = useRef<HTMLDivElement>(null);
+  const focusAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (focusAt.current == null) return;
+    box.current?.querySelectorAll<HTMLTextAreaElement>('[data-testid="bullet-input"]')[focusAt.current]?.focus();
+    focusAt.current = null;
+  }, [items]);
+  function add() { focusAt.current = items.length; onChange([...items, '']); }
+  function addAfter(idx: number) { focusAt.current = idx + 1; onChange([...items.slice(0, idx + 1), '', ...items.slice(idx + 1)]); }
   function update(idx: number, val: string) { onChange(items.map((it, i) => (i === idx ? val : it))); }
   function remove(idx: number) { onChange(items.filter((_, i) => i !== idx)); }
 
   return (
-    <div>
+    <div ref={box}>
       <div className="flex flex-col gap-1.5">
         {items.map((it, idx) => (
-          <div key={idx} className="flex items-center gap-1.5">
-            <span className="text-ink-soft text-sm shrink-0 select-none" aria-hidden="true">•</span>
-            <input
-              className={inputCls}
+          <div key={idx} className="flex items-start gap-1.5">
+            <span className="text-ink-soft text-sm shrink-0 select-none mt-3" aria-hidden="true">•</span>
+            {/* Wraps and grows with long text; Enter starts the next point. */}
+            <textarea
+              rows={1}
+              className={`${inputCls} block resize-none`}
               data-testid="bullet-input"
               aria-label={`${itemLabel} ${idx + 1}`}
               placeholder={placeholder}
               value={it}
-              onChange={(e) => update(idx, e.target.value)}
+              onChange={(e) => update(idx, e.target.value.replace(/\n/g, ' '))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); addAfter(idx); }
+              }}
             />
             <Btn variant="danger" aria-label={`Remove ${itemLabel.toLowerCase()} ${idx + 1}`} onClick={() => remove(idx)}>✕</Btn>
           </div>

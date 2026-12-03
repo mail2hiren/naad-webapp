@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useClinic } from '../context/ClinicContext';
 import { sessionsOf, usePhysio } from '../hooks/usePhysio';
 import { useSection } from '../lib/nav';
+import { NoteBox } from '../components/NoteBox';
 import { supabase } from '../lib/supabaseClient';
 import { markSeen } from '../lib/frontDesk';
 import { clinicNow } from '../lib/schedule';
@@ -214,7 +215,7 @@ function NewPlanModal({
           </select>
         </Field>
         <Field label="Condition being treated"><input data-testid="plan-condition" className={inputCls} value={f.condition} onChange={set('condition')} placeholder="e.g. Frozen shoulder, left" /></Field>
-        <Field label="Goals"><textarea className={`${inputCls} min-h-20`} value={f.goals} onChange={set('goals')} placeholder="What the patient wants to be able to do" /></Field>
+        <Field label="Goals"><NoteBox label="Goals" className="min-h-20" value={f.goals} onChange={(v) => setF((x) => ({ ...x, goals: v }))} placeholder="What the patient wants to be able to do" /></Field>
         <div className="grid grid-cols-3 gap-x-3">
           <Field label="Planned sessions"><input className={inputCls} inputMode="numeric" value={f.plannedSessions} onChange={set('plannedSessions')} /></Field>
           <Field label="Per week"><input className={inputCls} inputMode="numeric" value={f.perWeek} onChange={set('perWeek')} /></Field>
@@ -364,7 +365,7 @@ function RecordSession({ plan, sessionCount, onSaved }: { plan: PhysioPlanRow; s
               {exerciseChoices.length === 0 && <span className="text-sm text-ink-soft">Add exercises to the home programme to tick them here.</span>}
             </div>
           </div>
-          <Field label="Progress note"><textarea data-testid="session-note" className={`${inputCls} min-h-24`} value={f.note} onChange={set('note')} placeholder="How the session went and what's next" /></Field>
+          <Field label="Progress note"><NoteBox label="Progress note" data-testid="session-note" className="min-h-24" value={f.note} onChange={(v) => setF((x) => ({ ...x, note: v }))} placeholder="How the session went and what's next" /></Field>
           <Btn type="submit" variant="glow" className="mt-4" disabled={saving} data-testid="save-session">{saving ? 'Saving…' : 'Save session'}</Btn>
         </form>
       </details>
@@ -452,7 +453,7 @@ function PlanDetails({ plan, onSaved }: { plan: PhysioPlanRow; onSaved: () => vo
     <Card>
       <SectionHead title="Plan and goals" desc={`Started ${fmtDay(plan.start_date)}.`} />
       <Field label="Condition"><input className={inputCls} value={f.condition} onChange={set('condition')} /></Field>
-      <Field label="Goals"><textarea className={`${inputCls} min-h-24`} value={f.goals} onChange={set('goals')} /></Field>
+      <Field label="Goals"><NoteBox label="Goals" className="min-h-24" value={f.goals} onChange={(v) => setF((x) => ({ ...x, goals: v }))} /></Field>
       <div className="grid grid-cols-3 gap-x-3">
         <Field label="Planned sessions"><input className={inputCls} inputMode="numeric" value={f.planned} onChange={set('planned')} /></Field>
         <Field label="Per week"><input className={inputCls} inputMode="numeric" value={f.perWeek} onChange={set('perWeek')} /></Field>

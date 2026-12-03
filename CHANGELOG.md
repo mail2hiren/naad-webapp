@@ -5,6 +5,19 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-02
+
+Long notes stay compact but are easy to read and edit.
+
+### Changed
+- **Text boxes grow with short text, up to about 12 lines, then scroll inside.** Short notes never scroll. Long ones scroll in a comfortably sized box with a visible, easy-to-grab scrollbar, and scrolling inside never drags the page. Browsers without the CSS for growing get the same from `src/lib/autoGrow.ts`.
+- **Long notes show there is more** (`src/components/NoteBox.tsx`: clinical note History and Plan, the physio's progress note and function field, therapy plan goals):
+  - a fade at the bottom and "↓ N more lines · Show all", which opens the whole note in place ("Show less" folds it back);
+  - **"Open large"**, which edits the note full screen with large text, then Done.
+- **Bullet points wrap** instead of cutting long findings off, and **Enter starts the next point**.
+- **The chart's note lays out by the space it has, not the screen width.** In a narrow column, History and Examination stack instead of reading three words to a line. Medicine and exercise rows use their table layout only when wide enough.
+- The physio session card's range of motion, strength and tolerance fields, and the rehab progression notes, wrap.
+
 ## [0.20.0] - 2026-12-02
 
 One place for a physiotherapy session, ambient-first (gap G4 in `docs/specs/e2e-scenarios.md`).

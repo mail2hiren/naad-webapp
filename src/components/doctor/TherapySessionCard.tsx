@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Card, Field, inputCls } from '../ui';
+import { NoteBox } from '../NoteBox';
 import { blankSessionForm, homeLine, type Said, type SessionDraft, type SessionForm } from '../../lib/therapySession';
 import type { PhysioPlanRow } from '../../types/db';
 
@@ -39,10 +40,11 @@ export function TherapySessionCard({
   const kept = f.home.filter((h) => !unticked[h.name]);
   useEffect(() => { onChange({ ...f, home: kept }); }, [f, unticked]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const set = (k: TextKey) => (e: { target: { value: string } }) => {
+  const setV = (k: TextKey) => (v: string) => {
     touched.current.add(k);
-    setF((x) => ({ ...x, [k]: e.target.value }));
+    setF((x) => ({ ...x, [k]: v }));
   };
+  const set = (k: TextKey) => (e: { target: { value: string } }) => setV(k)(e.target.value);
   const choices = Array.from(new Set([...plan.home_programme.map((h) => h.name), ...(draft?.exercises.map((e) => e.name) ?? []), ...f.exercises]));
   const said = (s: Said | undefined) => (s && s.quotes.length > 0
     ? <div className="text-xs text-ink-soft mt-1" data-testid="session-said">Said: {s.quotes.map((q, i) => <span key={i}>{i > 0 && ' · '}<q>{q}</q></span>)}</div>
@@ -64,19 +66,19 @@ export function TherapySessionCard({
           {said(draft?.pain)}
         </div>
         <div className="@xl:col-span-2">
-          <Field label="Range of motion"><input data-testid="ts-rom" className={inputCls} value={f.rom} onChange={set('rom')} placeholder="e.g. Knee flexion 0-110 deg" /></Field>
+          <Field label="Range of motion"><textarea rows={1} data-testid="ts-rom" className={`${inputCls} block`} value={f.rom} onChange={set('rom')} placeholder="e.g. Knee flexion 0-110 deg" /></Field>
           {said(draft?.rom)}
         </div>
         <div>
-          <Field label="Strength"><input data-testid="ts-strength" className={inputCls} value={f.strength} onChange={set('strength')} placeholder="e.g. Quadriceps 4/5" /></Field>
+          <Field label="Strength"><textarea rows={1} data-testid="ts-strength" className={`${inputCls} block`} value={f.strength} onChange={set('strength')} placeholder="e.g. Quadriceps 4/5" /></Field>
           {said(draft?.strength)}
         </div>
         <div className="@xl:col-span-2">
-          <Field label="Function / mobility"><textarea data-testid="ts-mobility" className={`${inputCls} block min-h-16`} value={f.mobility} onChange={set('mobility')} placeholder="e.g. Stairs one at a time" /></Field>
+          <Field label="Function / mobility"><NoteBox label="Function / mobility" data-testid="ts-mobility" className="min-h-16" value={f.mobility} onChange={setV('mobility')} placeholder="e.g. Stairs one at a time" /></Field>
           {said(draft?.mobility)}
         </div>
         <div className="@xl:col-span-3">
-          <Field label="Tolerance"><input data-testid="ts-tolerance" className={inputCls} value={f.tolerance} onChange={set('tolerance')} placeholder="e.g. Good, mild ache after" /></Field>
+          <Field label="Tolerance"><textarea rows={1} data-testid="ts-tolerance" className={`${inputCls} block`} value={f.tolerance} onChange={set('tolerance')} placeholder="e.g. Good, mild ache after" /></Field>
           {said(draft?.tolerance)}
         </div>
       </div>
@@ -119,7 +121,7 @@ export function TherapySessionCard({
         </section>
       )}
 
-      <Field label="Progress note"><textarea data-testid="ts-note" className={`${inputCls} min-h-24`} value={f.note} onChange={set('note')} placeholder="How the session went and what's next" /></Field>
+      <Field label="Progress note"><NoteBox label="Progress note" data-testid="ts-note" className="min-h-24" value={f.note} onChange={setV('note')} placeholder="How the session went and what's next" /></Field>
       {draft?.nextSession.value && <p className="text-sm text-ink-soft mt-2">Next session: {draft.nextSession.value}.</p>}
     </Card>
   );
