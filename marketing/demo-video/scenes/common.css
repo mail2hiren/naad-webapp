@@ -1,0 +1,29 @@
+/* Shared look for the video's title pages: the brochure's night-blue stage.
+   Pages are recorded at 1600 x 780 CSS px (1920 x 936 video). */
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap');
+:root {
+  --night: #070C18; --night-1: #0B1222; --night-2: #111B30; --night-3: #1B2843;
+  --ink: #EEF3F9; --ink-soft: #B3C0D2; --ink-faint: #8593A9;
+  --teal: #6EE7D8; --sky: #8FD9FF; --amber: #F4C77B; --red: #FF7A6E; --green: #7BE3A0;
+  --serif: "Source Serif 4", Georgia, serif; --sans: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1600px; height: 780px; overflow: hidden; background: var(--night); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+body { background:
+  radial-gradient(900px 520px at 78% 18%, rgba(110,231,216,.10), transparent 60%),
+  radial-gradient(700px 420px at 10% 90%, rgba(143,217,255,.07), transparent 60%), var(--night); }
+.stage { position: absolute; inset: 0; }
+.in { opacity: 0; transform: translateY(18px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
+.in.on { opacity: 1; transform: none; }
+.out { transition: opacity .7s ease; }
+.out.off { opacity: 0; }
+.eyebrow { font-size: 15px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--teal); }
+h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -.015em; margin: 0; }
+.grad { background: linear-gradient(90deg, var(--teal), var(--sky)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.logo { display: inline-flex; align-items: center; gap: 18px; }
+.logo .bars { display: flex; align-items: center; gap: 7px; height: 64px; }
+.logo .bars i { display: block; width: 8px; border-radius: 4px; background: var(--teal); animation: eq 1.6s ease-in-out infinite; }
+.logo .bars i:nth-child(1) { height: 24px; animation-delay: -.2s; } .logo .bars i:nth-child(2) { height: 48px; animation-delay: -.5s; }
+.logo .bars i:nth-child(3) { height: 64px; animation-delay: -.9s; } .logo .bars i:nth-child(4) { height: 40px; animation-delay: -1.2s; }
+.logo .bars i:nth-child(5) { height: 20px; animation-delay: -.7s; }
+@keyframes eq { 50% { transform: scaleY(.55); } }

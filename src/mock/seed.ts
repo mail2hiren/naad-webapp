@@ -43,7 +43,7 @@ export const patients: PatientRow[] = [
     triage: { height: 160, weight: 71, bloodPressure: '148/92', pulseRate: 96, complaints: 'Pre-operative assessment for total knee replacement, listed. Recurrent elevated heart rate trends on chart history.' },
   },
   {
-    id: 'p-rohan', org_id: ORG_ID, auth_user_id: null, mrn: 'DGY-1005', name: 'Rohan Joshi', age: 33, gender: 'Male', phone: '98220 55671',
+    id: 'p-rohan', org_id: ORG_ID, auth_user_id: 'auth-rohan', mrn: 'DGY-1005', name: 'Rohan Joshi', age: 33, gender: 'Male', phone: '98220 55671',
     conditions: [], allergies: [], medications: [], queue_status: 'waiting_doctor', urgency_level: 'routine',
     draft_summary: null, assigned_practitioner_id: 'pr-physio', preferred_language: 'en', phone_verified: true,
     journey_stage: null, journey_stage_history: [], discharged_at: null, discharge_summary: null,
@@ -466,6 +466,9 @@ export const MOCK_CREDENTIALS: Record<string, { password: string; userId: string
   'ramesh@digiyaan.demo': { password: 'pass1234', userId: 'auth-ramesh' },
   'deepak@digiyaan.demo': { password: 'pass1234', userId: 'auth-deepak' },
   'kavita@digiyaan.demo': { password: 'pass1234', userId: 'auth-kavita' },
+  // Rohan Joshi (p-rohan, ACL rehab): sees the home programme his physio
+  // just signed, in his own app (demo video, physiotherapy scene).
+  'rohan@digiyaan.demo': { password: 'pass1234', userId: 'auth-rohan' },
 };
 
 /** Demo platform layer (Phase 2): one DigiYaan super admin, departments for

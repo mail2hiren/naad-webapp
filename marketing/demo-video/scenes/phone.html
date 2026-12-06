@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Patient app</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  /* Modes (?mode=):
+     (none)   the app runs live in an iframe inside the phone (patient app tour)
+     bg       the page without the phone's screen content (screen left dark), for compositing
+     overlay  only the phone's bezel, transparent elsewhere, laid over a recorded screen
+     ?who=rohan swaps the copy for Rohan's scene. Geometry: the screen is 324 x 692 at (1032, 44). */
+  .copy { position: absolute; left: 130px; top: 170px; width: 640px; display: grid; gap: 22px; }
+  .copy h2 { font-size: 62px; line-height: 1.05; }
+  .copy ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; font-size: 24px; color: var(--ink-soft); }
+  .copy li::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px var(--teal); margin-right: 14px; vertical-align: 4px; }
+  .phone { position: absolute; left: 1018px; top: 30px; width: 352px; height: 720px; border-radius: 52px; background: #05080f; padding: 14px; box-shadow: 0 0 0 2px #2a3550, 0 50px 90px -30px rgba(0,0,0,.9); }
+  .screen { width: 324px; height: 692px; border-radius: 40px; overflow: hidden; position: relative; background: #fff; }
+  .screen iframe { border: 0; width: 390px; height: 833px; transform: scale(.8308); transform-origin: 0 0; }
+  .notch { position: absolute; top: 22px; left: 50%; width: 96px; height: 26px; transform: translateX(-50%); background: #05080f; border-radius: 20px; z-index: 2; }
+  body.bg .screen { background: #0b1222; }
+  body.bg .notch, body.bg iframe { display: none; }
+  html:has(body.overlay), body.overlay { background: transparent !important; }
+  body.overlay .copy { display: none; }
+  body.overlay .phone { background: transparent; overflow: hidden; box-shadow: 0 0 0 2px #2a3550; }
+  body.overlay .screen { background: transparent; box-shadow: 0 0 0 60px #05080f; }
+  body.overlay iframe { display: none; }
+</style></head>
+<body>
+<div class="copy" id="copy">
+  <div class="eyebrow">For patients</div>
+  <h2>Their own app. <span class="grad">Same record.</span></h2>
+  <ul><li>Medicines, with how to take them</li><li>Home exercises</li><li>Reports and bills, UPI to pay</li><li>Booking and live queue</li></ul>
+</div>
+<div class="phone"><div class="notch"></div><div class="screen"><iframe id="app" title="Patient app"></iframe></div></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('mode')) document.body.classList.add(q.get('mode'));
+  if (q.get('who') === 'rohan') document.getElementById('copy').innerHTML = `
+    <div class="eyebrow">Rohan's phone · moments later</div>
+    <h2>Signed in the clinic.<br><span class="grad">In his pocket at once.</span></h2>
+    <ul><li>New home exercises: sets and how often</li><li>Pain score, session by session</li><li>Medicines, reports and bills too</li></ul>`;
+  if (q.get('src')) document.getElementById('app').src = q.get('src');
+</script>
+</body></html>

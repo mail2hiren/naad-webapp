@@ -14,6 +14,13 @@ naad-flow-walkthrough.html
 walkthrough.template.html
 build_walkthrough.py
 video/
+# ...but the website's demo film is served from here.
+!public/video/
 
 # Supabase CLI local state
 supabase/.temp/
+
+# Demo video: generated files (recordings, audio, renders)
+marketing/demo-video/build/
+marketing/demo-video/scratch/
+marketing/demo-video/samples/

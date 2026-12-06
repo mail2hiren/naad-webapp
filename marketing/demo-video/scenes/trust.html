@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>You stay in charge</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .head { position: absolute; left: 110px; top: 90px; display: grid; gap: 16px; }
+  .head h2 { font-size: 72px; line-height: 1.04; }
+  .grid { position: absolute; left: 110px; right: 110px; top: 330px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
+  .card { background: var(--night-2); border: 1px solid var(--night-3); border-radius: 20px; padding: 28px 26px; min-height: 260px; display: grid; align-content: start; gap: 14px; }
+  .card .ic { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--teal) 16%, transparent); color: var(--teal); font-size: 28px; }
+  .card h3 { margin: 0; font-family: var(--serif); font-size: 30px; font-weight: 600; line-height: 1.15; }
+  .card p { margin: 0; font-size: 19px; color: var(--ink-soft); line-height: 1.45; }
+</style></head>
+<body>
+<div class="head">
+  <div class="eyebrow in" id="e">Safety</div>
+  <h2 class="in" id="h">The AI drafts.<br><span class="grad">The doctor decides.</span></h2>
+</div>
+<div class="grid">
+  <div class="card in" id="c1"><div class="ic">✍︎</div><h3>You approve everything</h3><p>Nothing reaches the record, pharmacy or patient until a doctor signs.</p></div>
+  <div class="card in" id="c2"><div class="ic">▣</div><h3>Each hospital, its own data</h3><p>The database keeps every hospital's records apart.</p></div>
+  <div class="card in" id="c3"><div class="ic">⌂</div><h3>Stored in India</h3><p>Patient records are stored on servers in India.</p></div>
+  <div class="card in" id="c4"><div class="ic">⛓</div><h3>Tamper-evident log</h3><p>Every action is chained, so any change shows.</p></div>
+</div>
+<script>
+  const on = (id, ms) => setTimeout(() => document.getElementById(id).classList.add('on'), ms);
+  window.cue = (n) => { if (n === 1) { on('e', 0); on('h', 400); on('c1', 2200); on('c2', 7600); on('c3', 10000); on('c4', 12300); } };
+</script>
+</body></html>

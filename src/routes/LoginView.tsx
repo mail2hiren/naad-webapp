@@ -106,6 +106,12 @@ export default function LoginView() {
           </Btn>
         </form>
         <ForgotPassword initialEmail={email} />
+        <p className="mt-6 pt-4 border-t border-line text-sm text-ink-soft">
+          New to Naad?{' '}
+          <a href={`${import.meta.env.BASE_URL}demo/`} data-testid="watch-demo" className="inline-flex items-center min-h-11 font-semibold text-accent-ink underline-offset-2 hover:underline">
+            Watch the 7-minute demo film
+          </a>
+        </p>
       </Panel>
     </div>
   );

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naad demo film · DigiYaan</title>
+<meta name="description" content="Seven minutes, one morning in a Naad hospital: ambient AI that listens to the consultation in Hindi and English and drafts the note, prescription, tests and follow-up for the doctor to approve.">
+<meta property="og:type" content="video.other">
+<meta property="og:title" content="Naad: talk to your patient. Naad does the rest.">
+<meta property="og:description" content="A 7-minute demo film of Naad, ambient AI for Indian hospitals and clinics, by DigiYaan.">
+<meta property="og:url" content="https://naad.digiyaan.com/demo/">
+<meta property="og:image" content="https://naad.digiyaan.com/video/naad-demo-poster.jpg">
+<meta property="og:video" content="https://naad.digiyaan.com/video/naad-demo.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1920">
+<meta property="og:video:height" content="1080">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070C18">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: dark; --night: #070C18; --night-2: #111B30; --night-3: #1B2843; --ink: #EEF3F9; --ink-soft: #B3C0D2; --teal: #6EE7D8; --sky: #8FD9FF; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100svh; background: radial-gradient(900px 520px at 78% 0%, rgba(110,231,216,.10), transparent 60%), var(--night); color: var(--ink); font: 16px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 1120px; margin: 0 auto; padding: clamp(24px, 5vw, 56px) max(16px, env(safe-area-inset-left)) 48px; display: grid; gap: 22px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 600 24px "Source Serif 4", Georgia, serif; }
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--teal); }
+  h1 { margin: 0; font: 600 clamp(30px, 5vw, 52px)/1.08 "Source Serif 4", Georgia, serif; letter-spacing: -.015em; text-wrap: balance; }
+  h1 span { background: linear-gradient(90deg, var(--teal), var(--sky)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .frame { border-radius: 18px; overflow: hidden; border: 1px solid var(--night-3); background: #000; box-shadow: 0 50px 100px -50px rgba(0,0,0,.9); }
+  video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  p { margin: 0; color: var(--ink-soft); max-width: 68ch; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; min-height: 46px; padding: 11px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--night-3); color: var(--ink); }
+  .btn.primary { background: var(--teal); color: #062A28; border-color: transparent; }
+  .btn:focus-visible, a:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+  .fine { font-size: 13px; color: var(--ink-soft); }
+  a { color: var(--sky); }
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" href="/brochure/">
+    <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><g fill="#6EE7D8"><rect x="2" y="9" width="2.4" height="6" rx="1.2"/><rect x="6.4" y="5.5" width="2.4" height="13" rx="1.2"/><rect x="10.8" y="3" width="2.4" height="18" rx="1.2"/><rect x="15.2" y="6.5" width="2.4" height="11" rx="1.2"/><rect x="19.6" y="9.5" width="2.4" height="5" rx="1.2"/></g></svg>
+    Naad
+  </a>
+  <div class="eyebrow">Demo film · 7 minutes</div>
+  <h1>Talk to your patient. <span>Naad does the rest.</span></h1>
+  <div class="frame">
+    <video controls preload="metadata" playsinline poster="/video/naad-demo-poster.jpg" aria-label="Naad demo film, 7 minutes, with subtitles">
+      <source src="/video/naad-demo.mp4" type="video/mp4">
+      <a href="/video/naad-demo.mp4">Download the Naad demo film (MP4)</a>
+    </video>
+  </div>
+  <p>One morning in a Naad hospital: the front desk, a live Hindi-English consultation, the safety checks before sign-off, pharmacy, billing, a physiotherapy session and the patient's own phone. For hospitals and for doctors with their own clinic.</p>
+  <div class="ctas">
+    <a class="btn primary" href="/brochure/#contact">Book a demo</a>
+    <a class="btn" href="/login">Try the live demo</a>
+    <a class="btn" href="/brochure/">Read the brochure</a>
+  </div>
+  <p class="fine">Demo hospital: all patients, staff and data are fictional. Voices are AI-generated. DigiYaan Technologies Pvt. Ltd. · <a href="https://www.digiyaan.com">digiyaan.com</a></p>
+</main>
+</body>
+</html>
