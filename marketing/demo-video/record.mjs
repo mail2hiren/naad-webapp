@@ -64,7 +64,8 @@ class Take {
       this.frames.push({ f, t });
       try { await this.cdp.send('Page.screencastFrameAck', { sessionId }); } catch { /* stopped */ }
     });
-    await this.cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: W * DSF, maxHeight: H * DSF, everyNthFrame: 1 });
+    const vp = this.page.viewportSize();
+    await this.cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: Math.round(vp.width * DSF), maxHeight: Math.round(vp.height * DSF), everyNthFrame: 1 });
     // Nudge a repaint so the first frame lands at t=0.
     await this.page.evaluate(() => { document.documentElement.style.outline = '0 solid transparent'; });
     await sleep(120);
@@ -80,7 +81,7 @@ class Take {
     await this.cdp.send('Page.stopScreencast');
     await sleep(150);
     await this.cdp.detach();
-    writeFileSync(join(BUILD, 'seg', `${this.name}.json`), JSON.stringify({ name: this.name, end, W, H, DSF, frames: this.frames, events: this.events }, null, 1));
+    writeFileSync(join(BUILD, 'seg', `${this.name}.json`), JSON.stringify({ name: this.name, end, W, H, DSF, phone: !!this.phone, frames: this.frames, events: this.events }, null, 1));
     console.log(`  ${this.name}: ${end.toFixed(1)}s, ${this.frames.length} frames`);
   }
 
@@ -407,13 +408,9 @@ const scenes = {
     await t.scrollTo(p.getByTestId('start-dictation'), 330);
     await p.clock.pauseAt((await fakeTime(p)) + 500);
     await t.click(p.getByTestId('start-dictation'));
-    const turn = (id) => t.sayWhile(id, async () => { await sleep(450); await p.clock.runFor(1800); }, 0.3);
-    await turn('p0'); await turn('p1');
-    // The middle of the session goes by under the narrator.
-    await t.sayWhile('physmid', async () => { for (let k = 0; k < 4; k++) { await sleep(1300); await p.clock.runFor(1800); } }, 0.3);
-    await turn('p6');
-    await sleep(300); await p.clock.runFor(1800); await sleep(900); // p7, quietly
-    await turn('p8');
+    for (const id of ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8']) {
+      await t.sayWhile(id, async () => { await sleep(450); await p.clock.runFor(1800); }, 0.3);
+    }
     await p.clock.runFor(1800);
     await p.clock.resume();
     await sleep(600);
@@ -429,7 +426,40 @@ const scenes = {
     await t.zoom(card, 1.12);
     await t.say('phys2', 0.6);
     await t.unzoom();
+    await t.sayWhile('physsign', async () => {
+      await sleep(700);
+      await t.click(p.getByTestId('authorize-route'));
+      const dlg = p.getByTestId('left-out-dialog');
+      if (await dlg.isVisible({ timeout: 1200 }).catch(() => false)) { await t.click(dlg.getByTestId('left-out-add')); await t.click(p.getByTestId('authorize-route')); }
+    }, 0.4);
+    await p.getByText(/Session \d+ saved to the therapy plan/).first().waitFor({ timeout: 10000 });
+    await sleep(1200);
     await t.end(0.3);
+
+    // Rohan, moments later, on his phone: same demo data (same page), phone-sized,
+    // composited into the phone frame by build.mjs.
+    await p.getByTestId('sign-out').click();
+    await p.waitForURL(/\/login$/);
+    await p.setViewportSize({ width: 390, height: 833 });
+    await p.evaluate(() => { history.pushState({}, '', '/patient'); dispatchEvent(new PopStateEvent('popstate')); });
+    await p.getByTestId('patient-login-email').fill('rohan@digiyaan.demo');
+    await p.getByTestId('patient-login-password').fill('pass1234'); // mock-mode demo password only
+    await p.getByTestId('patient-login-password').press('Enter');
+    await p.getByTestId('my-exercises').waitFor({ timeout: 15000 });
+    await p.evaluate(() => { if (window.__cursor) window.__cursor.style.display = 'none'; scrollTo(0, 0); });
+    await sleep(1200);
+    t.phone = true;
+    await t.start('rohanapp');
+    t.chapter("Rohan's phone");
+    await t.sayWhile('rohanapp', async () => {
+      await sleep(1600);
+      await p.getByTestId('my-exercises').evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      await sleep(3600);
+      await p.getByTestId('my-progress').evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }, 1.2);
+    await t.end(0.3);
+    t.phone = false;
+    await p.setViewportSize({ width: W, height: H });
   },
 };
 
@@ -483,7 +513,7 @@ async function titleScene(browser, name, file, run) {
 
 // =====================================================================
 const browser = await chromium.launch({ args: ['--hide-scrollbars', '--force-color-profile=srgb'] });
-const ORDER = ['hook', 'title', 'desk', 'consult', 'facts', 'drafts', 'sign', 'memory', 'pharmacy', 'billing', 'physio', 'patientapp', 'solo', 'trust', 'cta'];
+const ORDER = ['hook', 'title', 'desk', 'consult', 'facts', 'drafts', 'sign', 'memory', 'pharmacy', 'billing', 'physio', 'rohanapp', 'patientapp', 'solo', 'trust', 'cta'];
 const want = (n) => !only.length || only.includes(n);
 
 // Titles on their own page.

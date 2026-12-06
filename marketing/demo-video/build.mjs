@@ -11,7 +11,7 @@ import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const B = join(HERE, 'build');
@@ -54,6 +54,20 @@ function camera(s) {
 
 // ---------- 1. segments -> video ----------
 const segs = order.map((n) => JSON.parse(readFileSync(join(B, 'seg', `${n}.json`), 'utf8')));
+// Phone-sized segments go into the phone frame of scenes/phone.html:
+// background (copy, dark screen) + the recording + the bezel on top.
+if (segs.some((s) => s.phone)) {
+  const br = await chromium.launch();
+  const pg = await br.newPage({ viewport: { width: 1600, height: 780 }, deviceScaleFactor: 1.5 });
+  const url = pathToFileURL(join(HERE, 'scenes', 'phone.html')).href;
+  for (const mode of ['bg', 'overlay']) {
+    await pg.goto(`${url}?mode=${mode}&who=rohan`);
+    await pg.evaluate(() => document.fonts.ready); await pg.waitForTimeout(500);
+    await pg.screenshot({ path: join(tmp, `phone-${mode}.png`), omitBackground: mode === 'overlay' });
+  }
+  await br.close();
+}
+const SCREEN = { x: 1548, y: 66, w: 486, h: 1038 }; // phone.html's screen at 1.5x
 for (const s of segs) {
   const dir = join(B, 'seg', s.name);
   const lines = [];
@@ -63,8 +77,15 @@ for (const s of segs) {
   });
   lines.push(`file '${join(dir, s.frames.at(-1).f)}'`);
   writeFileSync(join(tmp, `${s.name}.txt`), lines.join('\n'));
+  if (s.phone) {
+    ff(['-f', 'concat', '-safe', '0', '-i', join(tmp, `${s.name}.txt`), '-loop', '1', '-i', join(tmp, 'phone-bg.png'), '-loop', '1', '-i', join(tmp, 'phone-overlay.png'),
+      '-filter_complex', `[0:v]fps=${FPS},scale=${SCREEN.w}:${SCREEN.h}:flags=lanczos[sc];[1:v][sc]overlay=${SCREEN.x}:${SCREEN.y}:shortest=1[a];[a][2:v]overlay=0:0:shortest=1,scale=1920:936:flags=lanczos,fps=${FPS},setsar=1,format=yuv420p[v]`,
+      '-map', '[v]', '-t', s.end.toFixed(3), '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', join(tmp, `${s.name}.mp4`)]);
+    process.stdout.write(`video ${s.name} ${s.end.toFixed(1)}s (phone)\n`);
+    continue;
+  }
   ff(['-f', 'concat', '-safe', '0', '-i', join(tmp, `${s.name}.txt`),
-    '-vf', `fps=${FPS},${camera(s)}format=yuv420p`, '-t', s.end.toFixed(3),
+    '-vf', `fps=${FPS},${camera(s)}setsar=1,format=yuv420p`, '-t', s.end.toFixed(3),
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', join(tmp, `${s.name}.mp4`)]);
   process.stdout.write(`video ${s.name} ${s.end.toFixed(1)}s\n`);
 }
@@ -76,10 +97,12 @@ const total = acc;
 if (segs.length === 1) ff(['-i', join(tmp, `${segs[0].name}.mp4`), '-c', 'copy', join(tmp, 'picture.mp4')]);
 else {
   const inputs = segs.flatMap((s) => ['-i', join(tmp, `${s.name}.mp4`)]);
-  let chain = '', last = '[0:v]';
+  // xfade needs identical streams: same rate, timebase, aspect.
+  const norm = segs.map((_, i) => `[${i}:v]fps=${FPS},settb=AVTB,setsar=1,format=yuv420p[n${i}];`).join('');
+  let chain = norm, last = '[n0]';
   for (let i = 1; i < segs.length; i++) {
     const out = i === segs.length - 1 ? '[v]' : `[x${i}]`;
-    chain += `${last}[${i}:v]xfade=transition=fade:duration=${XF}:offset=${offsets[i].toFixed(3)}${out};`;
+    chain += `${last}[n${i}]xfade=transition=fade:duration=${XF}:offset=${offsets[i].toFixed(3)}${out};`;
     last = out;
   }
   ff([...inputs, '-filter_complex', chain.slice(0, -1), '-map', '[v]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p', join(tmp, 'picture.mp4')]);

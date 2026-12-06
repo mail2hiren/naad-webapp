@@ -10,51 +10,31 @@
       "voice": "hm_omega",
       "lang": "hi",
       "speed": 1.0,
-      "label": "Dr. Sagar",
-      "parler": {
-        "speaker": "Rohit",
-        "description": "Rohit speaks in a calm, warm and confident tone at a moderate pace, like a doctor talking to a patient in a quiet clinic room. The recording is very clear and close-sounding, with no background noise."
-      }
+      "label": "Dr. Sagar"
     },
     "patient": {
       "voice": "hm_psi",
       "lang": "hi",
       "speed": 1.0,
-      "label": "Rajesh",
-      "parler": {
-        "speaker": "Aman",
-        "description": "Aman speaks in a slightly low-pitched, tired but polite voice at a moderate pace, like a middle-aged patient explaining his problem to a doctor. The recording is very clear and close-sounding, with no background noise."
-      }
+      "label": "Rajesh"
     },
     "reception": {
       "voice": "hf_alpha",
       "lang": "hi",
       "speed": 1.0,
-      "label": "Front desk",
-      "parler": {
-        "speaker": "Divya",
-        "description": "Divya speaks in a friendly, bright and welcoming tone at a moderately fast pace, like a hospital receptionist greeting a patient. The recording is very clear and close-sounding, with no background noise."
-      }
+      "label": "Front desk"
     },
     "physio": {
       "voice": "hf_beta",
       "lang": "hi",
       "speed": 1.0,
-      "label": "Physiotherapist",
-      "parler": {
-        "speaker": "Rani",
-        "description": "Rani speaks in an encouraging, energetic and clear tone at a moderate pace, like a physiotherapist guiding a patient. The recording is very clear and close-sounding, with no background noise."
-      }
+      "label": "Physiotherapist"
     },
     "rohan": {
       "voice": "hm_psi",
       "lang": "hi",
       "speed": 1.06,
-      "label": "Rohan",
-      "parler": {
-        "speaker": "Karan",
-        "description": "Karan speaks in a relaxed, youthful voice at a moderate pace, like a young man answering his physiotherapist. The recording is very clear and close-sounding, with no background noise."
-      }
+      "label": "Rohan"
     }
   },
   "lines": [
@@ -320,11 +300,6 @@
       "caption": "Four today. A bit more going down stairs."
     },
     {
-      "id": "physmid",
-      "who": "narrator",
-      "text": "Naad hears the whole session: what's hard, what makes it worse, and what the physio measured."
-    },
-    {
       "id": "p2",
       "who": "physio",
       "text": "कौनसी मूवमेंट में सबसे ज़्यादा दिक्कत है?",
@@ -372,6 +347,16 @@
       "text": "Pain score, range of motion, strength, and the home programme are filled in from what was said, ready to sign."
     },
     {
+      "id": "physsign",
+      "who": "narrator",
+      "text": "Signing saves session four to his therapy plan, with the new home programme."
+    },
+    {
+      "id": "rohanapp",
+      "who": "narrator",
+      "text": "And Rohan sees it on his phone, right away: his new home exercises, how many sets and how often, and his pain score, session by session."
+    },
+    {
       "id": "app1",
       "who": "narrator",
       "text": "And patients see their medicines, exercises, reports and bills, in their own app."
@@ -397,5 +382,6 @@
       "text": "Try the live demo at naad dot Diji yaan dot com, or book a demo with our team. Hospitals joining as founding partners get a free eight-week pilot.",
       "caption": "Try the live demo at naad.digiyaan.com, or book a demo with our team. Hospitals joining as founding partners get a free eight-week pilot."
     }
-  ]
+  ],
+  "_voices_note": "Conversation voices: Kokoro Hindi (hm_omega, hm_psi, hf_alpha, hf_beta), chosen by the owner over Indic Parler (too much echo). tts_parler.py stays for a future try: give a voice a \"parler\": {speaker, description} entry."
 }
