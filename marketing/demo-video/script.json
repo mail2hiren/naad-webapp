@@ -1,0 +1,401 @@
+{
+  "_about": "Naad demo video script. Every spoken line: id, who, spoken text (what the voice reads), caption (what is shown on screen). Narrator = American English; conversations = Hindi voices reading Devanagari, captioned in English. Order here is the order in the video. Claims must stay true to the product (see README).",
+  "voices": {
+    "narrator": {
+      "voice": "am_michael",
+      "lang": "en-us",
+      "speed": 0.95
+    },
+    "doctor": {
+      "voice": "hm_omega",
+      "lang": "hi",
+      "speed": 1.0,
+      "label": "Dr. Sagar",
+      "parler": {
+        "speaker": "Rohit",
+        "description": "Rohit speaks in a calm, warm and confident tone at a moderate pace, like a doctor talking to a patient in a quiet clinic room. The recording is very clear and close-sounding, with no background noise."
+      }
+    },
+    "patient": {
+      "voice": "hm_psi",
+      "lang": "hi",
+      "speed": 1.0,
+      "label": "Rajesh",
+      "parler": {
+        "speaker": "Aman",
+        "description": "Aman speaks in a slightly low-pitched, tired but polite voice at a moderate pace, like a middle-aged patient explaining his problem to a doctor. The recording is very clear and close-sounding, with no background noise."
+      }
+    },
+    "reception": {
+      "voice": "hf_alpha",
+      "lang": "hi",
+      "speed": 1.0,
+      "label": "Front desk",
+      "parler": {
+        "speaker": "Divya",
+        "description": "Divya speaks in a friendly, bright and welcoming tone at a moderately fast pace, like a hospital receptionist greeting a patient. The recording is very clear and close-sounding, with no background noise."
+      }
+    },
+    "physio": {
+      "voice": "hf_beta",
+      "lang": "hi",
+      "speed": 1.0,
+      "label": "Physiotherapist",
+      "parler": {
+        "speaker": "Rani",
+        "description": "Rani speaks in an encouraging, energetic and clear tone at a moderate pace, like a physiotherapist guiding a patient. The recording is very clear and close-sounding, with no background noise."
+      }
+    },
+    "rohan": {
+      "voice": "hm_psi",
+      "lang": "hi",
+      "speed": 1.06,
+      "label": "Rohan",
+      "parler": {
+        "speaker": "Karan",
+        "description": "Karan speaks in a relaxed, youthful voice at a moderate pace, like a young man answering his physiotherapist. The recording is very clear and close-sounding, with no background noise."
+      }
+    }
+  },
+  "lines": [
+    {
+      "id": "hook1",
+      "who": "narrator",
+      "text": "It's nine-thirty at night. The last patient left two hours ago. And the notes are still waiting."
+    },
+    {
+      "id": "hook2",
+      "who": "narrator",
+      "text": "Every minute spent typing is a minute not spent with a patient. Questions get skipped. And an allergy mentioned in passing never reaches the prescription."
+    },
+    {
+      "id": "title",
+      "who": "narrator",
+      "text": "This is Naad. You talk to your patient. Naad does the rest."
+    },
+    {
+      "id": "desk1",
+      "who": "narrator",
+      "text": "Let's follow one patient through a morning at Naad's demo hospital."
+    },
+    {
+      "id": "r0",
+      "who": "reception",
+      "text": "नमस्ते! आपका नाम बताइए?",
+      "caption": "Good morning! Your name, please?"
+    },
+    {
+      "id": "r1",
+      "who": "patient",
+      "text": "राजेश पाटिल।",
+      "caption": "Rajesh Patil."
+    },
+    {
+      "id": "r2",
+      "who": "reception",
+      "text": "उम्र कितनी है?",
+      "caption": "And your age?"
+    },
+    {
+      "id": "r3",
+      "who": "patient",
+      "text": "छप्पन साल।",
+      "caption": "Fifty-six."
+    },
+    {
+      "id": "r4",
+      "who": "reception",
+      "text": "मोबाइल नंबर?",
+      "caption": "Mobile number?"
+    },
+    {
+      "id": "r5",
+      "who": "patient",
+      "text": "नौ आठ दो शून्य शून्य, चार पाँच एक एक सात।",
+      "caption": "98200 45117."
+    },
+    {
+      "id": "r6",
+      "who": "reception",
+      "text": "क्या तकलीफ़ है?",
+      "caption": "What brings you in?"
+    },
+    {
+      "id": "r7",
+      "who": "patient",
+      "text": "दाएँ घुटने में दो महीने से दर्द है। सीढ़ियों पे ज़्यादा होता है।",
+      "caption": "My right knee has hurt for two months. Worse on stairs."
+    },
+    {
+      "id": "r8",
+      "who": "reception",
+      "text": "ठीक है। आपका टोकन नंबर पाँच है, डॉक्टर सागर देखेंगे। बैठिए।",
+      "caption": "All right. You're token five, with Dr. Sagar. Please have a seat."
+    },
+    {
+      "id": "desk2",
+      "who": "narrator",
+      "text": "Registered in under a minute. He has a token, and he's already in the orthopedic surgeon's queue."
+    },
+    {
+      "id": "q1",
+      "who": "narrator",
+      "text": "Doctor Sagar sees him waiting, with the reason he came. One tap calls him in."
+    },
+    {
+      "id": "q2",
+      "who": "narrator",
+      "text": "With the patient's consent, the doctor presses record, and simply talks, the way doctors always do, in Hindi, English, or both."
+    },
+    {
+      "id": "c0",
+      "who": "doctor",
+      "text": "नमस्ते, बताइए क्या तकलीफ़ है?",
+      "caption": "Hello, tell me what the trouble is."
+    },
+    {
+      "id": "c1",
+      "who": "patient",
+      "text": "डॉक्टर साहब, राइट नी में दो महीने से दर्द है। सीढ़ियाँ चढ़ते वक़्त बहुत बढ़ जाता है।",
+      "caption": "Doctor, my right knee has hurt for two months. It gets much worse climbing stairs."
+    },
+    {
+      "id": "c2",
+      "who": "doctor",
+      "text": "सूजन है? रात को दर्द होता है?",
+      "caption": "Any swelling? Pain at night?"
+    },
+    {
+      "id": "c3",
+      "who": "patient",
+      "text": "थोड़ी सूजन है, रात को नहीं होता। गिर गया था, ऐसा कुछ नहीं।",
+      "caption": "A little swelling, no pain at night. I didn't fall or anything."
+    },
+    {
+      "id": "c4",
+      "who": "doctor",
+      "text": "सुबह उठते वक़्त घुटने में अकड़न रहती है? कितनी देर?",
+      "caption": "Is the knee stiff when you wake up? For how long?"
+    },
+    {
+      "id": "c5",
+      "who": "patient",
+      "text": "हाँ, सुबह आधा घंटा अकड़न रहती है, फिर ठीक हो जाता है।",
+      "caption": "Yes, stiff for half an hour in the morning, then it's fine."
+    },
+    {
+      "id": "live1",
+      "who": "narrator",
+      "text": "On the right, the Clinical Whisperer lists the questions this case needs, and ticks each one as it's answered, with the patient's own words."
+    },
+    {
+      "id": "c6",
+      "who": "doctor",
+      "text": "घुटना कभी लॉक होता है, या अचानक जवाब दे देता है?",
+      "caption": "Does the knee ever lock, or suddenly give way?"
+    },
+    {
+      "id": "c7",
+      "who": "patient",
+      "text": "नहीं डॉक्टर, ऐसा कभी नहीं हुआ।",
+      "caption": "No, doctor, never."
+    },
+    {
+      "id": "c8",
+      "who": "doctor",
+      "text": "कोई दवाई ले रहे हैं? शुगर या बीपी?",
+      "caption": "Taking any medicines? For sugar or BP?"
+    },
+    {
+      "id": "c9",
+      "who": "patient",
+      "text": "शुगर के लिए मेटफॉर्मिन पाँच सौ सुबह शाम लेता हूँ। बीपी नहीं है।",
+      "caption": "Metformin 500 morning and evening, for sugar. No BP."
+    },
+    {
+      "id": "c10",
+      "who": "doctor",
+      "text": "किसी दवाई से एलर्जी?",
+      "caption": "Allergic to any medicine?"
+    },
+    {
+      "id": "c11",
+      "who": "patient",
+      "text": "हाँ, पेनिसिलिन से पूरे शरीर पे रैश आ गया था।",
+      "caption": "Yes, penicillin gave me a rash all over my body."
+    },
+    {
+      "id": "c12",
+      "who": "doctor",
+      "text": "नी में क्रेपिटस है, मीडियल जॉइंट लाइन टेंडर है। नी का एक्स-रे करवा लीजिए, स्टैंडिंग ए पी लेटरल।",
+      "caption": "There's crepitus, and the medial joint line is tender. Get a standing knee X-ray, AP and lateral."
+    },
+    {
+      "id": "c13",
+      "who": "doctor",
+      "text": "इटोरिकॉक्सिब नाइंटी, एक गोली रात को खाने के बाद, पाँच दिन। साथ में पैंटोप्राज़ोल सुबह। आइस लगाइए दिन में तीन बार। दो हफ़्ते बाद एक्स-रे लेके आइए।",
+      "caption": "Etoricoxib 90, one at night after food, five days, with pantoprazole in the morning. Ice three times a day. Come back in two weeks with the X-ray."
+    },
+    {
+      "id": "stop1",
+      "who": "narrator",
+      "text": "When the doctor stops, Naad still shows the one question that wasn't asked, while the patient is in the room."
+    },
+    {
+      "id": "facts1",
+      "who": "narrator",
+      "text": "Now Naad turns the conversation into facts. And every fact carries its evidence: the exact words, and who said them."
+    },
+    {
+      "id": "facts2",
+      "who": "narrator",
+      "text": "Look here. The AI suggested a fever. Nobody said fever, so Naad set it aside. It can never be approved."
+    },
+    {
+      "id": "facts3",
+      "who": "narrator",
+      "text": "Naad never writes a diagnosis, and never an examination finding the doctor didn't say aloud."
+    },
+    {
+      "id": "drafts1",
+      "who": "narrator",
+      "text": "Everything the doctor said is already drafted: two medicines with dose, timing and days, the X-ray, the follow-up, and the advice. Each one shows the words it came from."
+    },
+    {
+      "id": "drafts2",
+      "who": "narrator",
+      "text": "Approve them one by one, or all at once."
+    },
+    {
+      "id": "sign1",
+      "who": "narrator",
+      "text": "Now sign. But the patient mentioned a penicillin allergy, and it isn't in the note yet. Naad stops the sign-off, and adds it in one tap."
+    },
+    {
+      "id": "sign2",
+      "who": "narrator",
+      "text": "The history reads the way a doctor writes it. The allergy first, the complaint, then the story, in order."
+    },
+    {
+      "id": "sign3",
+      "who": "narrator",
+      "text": "Signed. The prescription is already at the pharmacy, and the visit is waiting at billing."
+    },
+    {
+      "id": "mem1",
+      "who": "narrator",
+      "text": "For returning patients, Naad remembers. In ten seconds at the door: what changed since last time, which medicines were started or stopped, and the trends."
+    },
+    {
+      "id": "mem2",
+      "who": "narrator",
+      "text": "Ask the chart a plain question, and get the answer with its source."
+    },
+    {
+      "id": "hosp1",
+      "who": "narrator",
+      "text": "In a hospital, one signature moves everything. The pharmacist sees the prescription, picks the earliest-expiry batch, and dispenses."
+    },
+    {
+      "id": "hosp2",
+      "who": "narrator",
+      "text": "The front desk bills the visit, and takes U P I.",
+      "caption": "The front desk bills the visit, and takes UPI."
+    },
+    {
+      "id": "phys1",
+      "who": "narrator",
+      "text": "Physiotherapists record their sessions the same way."
+    },
+    {
+      "id": "p0",
+      "who": "physio",
+      "text": "रोहन, आज घुटना कैसा है? दर्द कितना है, ज़ीरो से दस में?",
+      "caption": "Rohan, how's the knee today? Pain, from zero to ten?"
+    },
+    {
+      "id": "p1",
+      "who": "rohan",
+      "text": "आज चार है। सीढ़ियाँ उतरते वक़्त थोड़ा ज़्यादा होता है।",
+      "caption": "Four today. A bit more going down stairs."
+    },
+    {
+      "id": "physmid",
+      "who": "narrator",
+      "text": "Naad hears the whole session: what's hard, what makes it worse, and what the physio measured."
+    },
+    {
+      "id": "p2",
+      "who": "physio",
+      "text": "कौनसी मूवमेंट में सबसे ज़्यादा दिक्कत है?",
+      "caption": "Which movement is hardest?"
+    },
+    {
+      "id": "p3",
+      "who": "rohan",
+      "text": "पूरा मोड़ने में, और स्क्वॉट करने में।",
+      "caption": "Bending it fully, and squatting."
+    },
+    {
+      "id": "p4",
+      "who": "physio",
+      "text": "बैठने से बढ़ता है या चलने से?",
+      "caption": "Worse with sitting, or walking?"
+    },
+    {
+      "id": "p5",
+      "who": "rohan",
+      "text": "ज़्यादा देर बैठने के बाद अकड़न आ जाती है, चलने से ठीक हो जाता है।",
+      "caption": "It stiffens after sitting long; walking loosens it."
+    },
+    {
+      "id": "p6",
+      "who": "physio",
+      "text": "फ्लेक्शन अब एक सौ पंद्रह डिग्री है, क्वाड्रिसेप्स स्ट्रेंथ चार बाय पाँच। आज स्टेप अप्स और सिंगल लेग बैलेंस करेंगे।",
+      "caption": "Flexion is 115 degrees now, quadriceps 4 out of 5. Today: step-ups and single-leg balance."
+    },
+    {
+      "id": "p7",
+      "who": "rohan",
+      "text": "स्टेप अप्स में हल्का दर्द हुआ, पर ठीक था।",
+      "caption": "Step-ups hurt a little, but it was fine."
+    },
+    {
+      "id": "p8",
+      "who": "physio",
+      "text": "घर पे रोज़ हील स्लाइड्स, तीन सेट, दस बार करो। और सिंगल लेग बैलेंस, तीस सेकंड। अगला सेशन तीन दिन बाद।",
+      "caption": "At home, heel slides daily, three sets of ten, and single-leg balance for thirty seconds. Next session in three days."
+    },
+    {
+      "id": "phys2",
+      "who": "narrator",
+      "text": "Pain score, range of motion, strength, and the home programme are filled in from what was said, ready to sign."
+    },
+    {
+      "id": "app1",
+      "who": "narrator",
+      "text": "And patients see their medicines, exercises, reports and bills, in their own app."
+    },
+    {
+      "id": "solo1",
+      "who": "narrator",
+      "text": "Running your own clinic? Naad works just as well for one doctor. It runs in the browser, on the laptop or phone you already have. No new hardware. No IT team."
+    },
+    {
+      "id": "trust1",
+      "who": "narrator",
+      "text": "And you stay in charge. Nothing reaches the record, the pharmacy, or the patient until a doctor approves it. Each hospital's data is kept separate, records are stored in India, and every action sits in a tamper-evident log."
+    },
+    {
+      "id": "cta1",
+      "who": "narrator",
+      "text": "Give your evenings back, and give every patient your full attention."
+    },
+    {
+      "id": "cta2",
+      "who": "narrator",
+      "text": "Try the live demo at naad dot Diji yaan dot com, or book a demo with our team. Hospitals joining as founding partners get a free eight-week pilot.",
+      "caption": "Try the live demo at naad.digiyaan.com, or book a demo with our team. Hospitals joining as founding partners get a free eight-week pilot."
+    }
+  ]
+}

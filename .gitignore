@@ -17,3 +17,8 @@ video/
 
 # Supabase CLI local state
 supabase/.temp/
+
+# Demo video: generated files (recordings, audio, renders)
+marketing/demo-video/build/
+marketing/demo-video/scratch/
+marketing/demo-video/samples/

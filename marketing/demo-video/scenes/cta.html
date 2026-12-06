@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Try Naad</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 30px; text-align: center; }
+  .big { font-family: var(--serif); font-size: 74px; line-height: 1.08; font-weight: 600; }
+  .url { font-size: 46px; font-weight: 700; color: var(--teal); letter-spacing: -.01em; }
+  .contacts { display: flex; gap: 40px; font-size: 24px; color: var(--ink-soft); }
+  .pilot { font-size: 21px; padding: 12px 24px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--amber) 55%, transparent); color: var(--amber); }
+  .fine { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; font-size: 15px; color: var(--ink-faint); }
+  .logo b { font-family: var(--serif); font-size: 52px; font-weight: 600; }
+  .logo .bars { height: 34px; gap: 4px; } .logo .bars i { width: 5px; }
+  .logo .bars i:nth-child(1) { height: 12px; } .logo .bars i:nth-child(2) { height: 24px; } .logo .bars i:nth-child(3) { height: 34px; } .logo .bars i:nth-child(4) { height: 20px; } .logo .bars i:nth-child(5) { height: 10px; }
+</style></head>
+<body>
+<div class="center">
+  <div class="big in" id="a">Give your evenings back.<br><span class="grad">Give every patient your full attention.</span></div>
+  <div class="logo in" id="l"><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><b>Naad</b></div>
+  <div class="url in" id="u">naad.digiyaan.com</div>
+  <div class="contacts in" id="c"><span>+91 99208 32771</span><span>info@digiyaan.com</span></div>
+  <div class="pilot in" id="p">Founding-partner hospitals: free 8-week pilot</div>
+</div>
+<div class="fine in" id="f">Demo hospital: all patients, staff and data are fictional. Voices are AI-generated. DigiYaan Technologies Pvt. Ltd.</div>
+<script>
+  const el = (id) => document.getElementById(id);
+  window.cue = (n) => {
+    if (n === 1) el('a').classList.add('on');
+    if (n === 2) { el('a').style.transition = 'all .8s'; el('a').style.transform = 'scale(.62)'; el('a').style.marginBottom = '-60px';
+      ['l', 'u', 'c'].forEach((id, i) => setTimeout(() => el(id).classList.add('on'), 300 + i * 600)); setTimeout(() => el('p').classList.add('on'), 6500); setTimeout(() => el('f').classList.add('on'), 7500); }
+  };
+</script>
+</body></html>

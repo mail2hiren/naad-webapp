@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Hook</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .clock { position: absolute; left: 110px; top: 120px; }
+  .clock .time { font-family: var(--serif); font-size: 150px; font-weight: 600; line-height: 1; color: var(--ink); }
+  .clock .time b { color: var(--amber); animation: blink 1s steps(1) infinite; font-weight: 600; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .clock .sub { margin-top: 18px; font-size: 26px; color: var(--ink-soft); }
+  .desk { position: absolute; right: 110px; top: 90px; width: 640px; background: var(--night-2); border: 1px solid var(--night-3); border-radius: 22px; padding: 26px 30px; box-shadow: 0 40px 80px -40px rgba(0,0,0,.8); }
+  .desk .top { display: flex; justify-content: space-between; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); font-weight: 700; margin-bottom: 16px; }
+  .desk .top span:last-child { color: var(--amber); }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--night-3); font-size: 19px; color: var(--ink-soft); }
+  .row:last-child { border-bottom: 0; }
+  .row em { font-style: normal; font-size: 14px; color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 50%, transparent); padding: 3px 10px; border-radius: 99px; }
+  .typing { font-family: var(--mono); font-size: 18px; color: var(--ink); margin-top: 16px; min-height: 52px; }
+  .typing .cur { display: inline-block; width: .55em; height: 1.1em; background: var(--teal); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+  .pains { position: absolute; left: 110px; right: 110px; bottom: 70px; display: flex; gap: 22px; }
+  .pain { flex: 1; background: var(--night-1); border: 1px solid var(--night-3); border-radius: 18px; padding: 22px 24px; font-size: 22px; line-height: 1.35; }
+  .pain small { display: block; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-faint); font-weight: 700; margin-bottom: 8px; }
+  .pain s { color: var(--red); text-decoration-thickness: 3px; }
+  .fade { position: absolute; inset: 0; background: var(--night); opacity: 0; transition: opacity 1s ease; }
+  .fade.on { opacity: 1; }
+</style></head>
+<body>
+<div class="stage">
+  <div class="clock in" id="clock">
+    <div class="time">9<b>:</b>30 <span style="font-size:.42em;color:var(--ink-soft)">PM</span></div>
+    <div class="sub">OPD closed two hours ago.</div>
+  </div>
+  <div class="desk in" id="desk">
+    <div class="top"><span>Notes to finish</span><span>23 left</span></div>
+    <div class="row">Token 7 · knee pain <em>unsigned</em></div>
+    <div class="row">Token 12 · back pain <em>unsigned</em></div>
+    <div class="row">Token 15 · follow-up, fracture <em>unsigned</em></div>
+    <div class="row">Token 19 · shoulder, 3 weeks <em>unsigned</em></div>
+    <div class="typing" id="typing"></div>
+  </div>
+  <div class="pains">
+    <div class="pain in" id="p1"><small>Every visit</small>Minutes typing, not listening.</div>
+    <div class="pain in" id="p2"><small>Every busy day</small>Questions get skipped.</div>
+    <div class="pain in" id="p3"><small>Sometimes</small>"Allergic to penicillin," said once… <s id="lost">never reaches the prescription.</s></div>
+  </div>
+  <div class="fade" id="fade"></div>
+</div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const text = 'Pt c/o pain R knee since 2 mo. Worse on stairs. ';
+  function type() {
+    let i = 0; const el = $('typing');
+    const tick = () => { el.innerHTML = text.slice(0, i) + '<span class="cur"></span>'; if (i++ < text.length) setTimeout(tick, 70); };
+    tick();
+  }
+  window.cue = (n) => {
+    if (n === 1) { $('clock').classList.add('on'); setTimeout(() => $('desk').classList.add('on'), 700); setTimeout(type, 1500); }
+    if (n === 2) { setTimeout(() => $('p1').classList.add('on'), 300); setTimeout(() => $('p2').classList.add('on'), 3400); setTimeout(() => $('p3').classList.add('on'), 5200); }
+    if (n === 3) $('fade').classList.add('on');
+  };
+</script>
+</body></html>

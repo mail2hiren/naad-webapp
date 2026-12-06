@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Title</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; text-align: center; }
+  .logo b { font-family: var(--serif); font-size: 120px; font-weight: 600; line-height: 1; }
+  .tag { font-family: var(--serif); font-size: 50px; line-height: 1.15; }
+  .by { font-size: 18px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-faint); }
+  canvas { position: absolute; left: 0; right: 0; bottom: 40px; width: 1600px; height: 200px; opacity: .9; }
+</style></head>
+<body>
+<canvas id="wave" width="3200" height="400"></canvas>
+<div class="center">
+  <div class="logo in" id="logo"><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><b>Naad</b></div>
+  <div class="tag in" id="tag">You talk to your patient.<br><span class="grad">Naad does the rest.</span></div>
+  <div class="by in" id="by">Ambient AI for Indian hospitals and clinics · by DigiYaan</div>
+</div>
+<script>
+  const c = document.getElementById('wave'), x = c.getContext('2d');
+  let t = 0;
+  (function draw() {
+    x.clearRect(0, 0, c.width, c.height);
+    for (let k = 0; k < 3; k++) {
+      x.beginPath();
+      for (let i = 0; i <= c.width; i += 6) {
+        const env = Math.sin(Math.PI * i / c.width);
+        const y = 200 + env * (60 - k * 16) * Math.sin(i / (110 + k * 40) + t * (1.4 + k * .3)) * Math.sin(i / 700 - t * .6);
+        i ? x.lineTo(i, y) : x.moveTo(i, y);
+      }
+      x.strokeStyle = ['rgba(110,231,216,.9)', 'rgba(143,217,255,.55)', 'rgba(110,231,216,.3)'][k];
+      x.lineWidth = 4 - k; x.stroke();
+    }
+    t += 0.03; requestAnimationFrame(draw);
+  })();
+  window.cue = (n) => {
+    if (n === 1) { document.getElementById('logo').classList.add('on'); setTimeout(() => document.getElementById('tag').classList.add('on'), 1300); setTimeout(() => document.getElementById('by').classList.add('on'), 2600); }
+  };
+</script>
+</body></html>

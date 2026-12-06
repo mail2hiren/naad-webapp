@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Your own clinic</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .copy { position: absolute; left: 110px; top: 110px; width: 560px; display: grid; gap: 22px; }
+  .copy h2 { font-size: 66px; line-height: 1.04; }
+  .ticks { display: grid; gap: 14px; margin-top: 8px; }
+  .tick { display: flex; align-items: center; gap: 14px; font-size: 26px; }
+  .tick i { width: 30px; height: 30px; border-radius: 50%; background: var(--green); display: grid; place-items: center; flex: none; }
+  .tick i::after { content: ""; width: 12px; height: 6px; border: 3px solid #06301A; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -2px); }
+  .laptop { position: absolute; right: 120px; top: 120px; width: 760px; }
+  .lid { background: #0a0f1c; border-radius: 20px 20px 8px 8px; padding: 16px; box-shadow: 0 0 0 2px #2a3550, 0 50px 90px -30px rgba(0,0,0,.9); }
+  .lid img { display: block; width: 100%; border-radius: 6px; }
+  .base { height: 22px; margin: 0 -50px; background: linear-gradient(#2a3550, #141c2f); border-radius: 0 0 20px 20px; }
+  .phone { position: absolute; right: 70px; top: 330px; width: 200px; height: 410px; border-radius: 32px; background: #05080f; padding: 9px; box-shadow: 0 0 0 2px #2a3550, 0 40px 70px -20px rgba(0,0,0,.9); }
+  .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 24px; display: block; }
+</style></head>
+<body>
+<div class="copy">
+  <div class="eyebrow in" id="e">Your own clinic</div>
+  <h2 class="in" id="h">One doctor.<br><span class="grad">Same superpowers.</span></h2>
+  <div class="ticks">
+    <div class="tick in" id="t1"><i></i>Runs in the browser</div>
+    <div class="tick in" id="t2"><i></i>Laptop or phone you already have</div>
+    <div class="tick in" id="t3"><i></i>No new hardware</div>
+    <div class="tick in" id="t4"><i></i>No IT team</div>
+  </div>
+</div>
+<div class="laptop in" id="lap"><div class="lid"><img src="../build/shots/chart.png" alt=""></div><div class="base"></div></div>
+<div class="phone in" id="ph"><img src="../build/shots/phone.png" alt=""></div>
+<script>
+  const on = (id, ms) => setTimeout(() => document.getElementById(id).classList.add('on'), ms);
+  window.cue = (n) => {
+    if (n === 1) { on('e', 0); on('h', 500); on('lap', 1200); on('ph', 2600); on('t1', 5200); on('t2', 6300); on('t3', 8300); on('t4', 9600); }
+  };
+</script>
+</body></html>
