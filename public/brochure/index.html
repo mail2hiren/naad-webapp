@@ -97,6 +97,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @keyframes pulse { 50% { opacity: .25; } }
 #wave { display: block; width: 100%; height: clamp(120px, 15vw, 200px); pointer-events: none; margin-top: clamp(20px, 3vw, 40px); }
 
+/* ---------- the demo film ---------- */
+.film .wrap { display: grid; gap: 22px; justify-items: center; text-align: center; }
+.film .lede { margin-inline: auto; }
+.film-frame { width: 100%; max-width: 1040px; border-radius: 22px; overflow: hidden; border: 1px solid var(--night-3); background: var(--night-2); box-shadow: 0 50px 100px -50px rgba(0,0,0,.9); }
+.film-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+.film-notes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; font-size: 14px; color: var(--ink-soft); }
 /* ---------- the hook ---------- */
 .hook { background: var(--night-1); border-block: 1px solid var(--night-3); }
 .hook .wrap { display: grid; gap: 18px; text-align: center; justify-items: center; }
@@ -289,6 +295,7 @@ footer em { font-family: var(--serif); color: var(--ink-soft); }
       <b>Naad</b><small>by DigiYaan</small>
     </a>
     <nav aria-label="Sections">
+      <a href="#demo">Demo film</a>
       <a href="#acts">One consultation</a>
       <a href="#never">Never invents</a>
       <a href="#memory">Memory</a>
@@ -309,13 +316,28 @@ footer em { font-family: var(--serif); color: var(--ink-soft); }
       <div class="ctas">
         <a class="btn btn-primary" href="https://naad.digiyaan.com" target="_blank" rel="noopener">Try the live demo
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M6 4h6v6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></a>
-        <a class="btn btn-ghost" href="#acts">Watch one consultation</a>
+        <a class="btn btn-ghost" href="#demo">Watch the 7-minute film</a>
       </div>
       <div class="facts">
         <span>Words on screen as they are spoken</span><span>Every fact linked to its words</span><span>Hindi + English, mixed</span><span>Runs in the browser, no new hardware</span>
       </div>
     </div>
     <canvas id="wave" aria-hidden="true"></canvas>
+  </section>
+
+  <section class="film band" id="demo" aria-labelledby="demo-title">
+    <div class="wrap">
+      <div class="eyebrow">The demo film</div>
+      <h2 id="demo-title">Seven minutes. <span class="t">One morning in a Naad hospital.</span></h2>
+      <p class="lede">Follow one patient from the front desk to the doctor, the pharmacy and billing, then a physiotherapy session and the patient's own phone. Every screen is the real app, recorded as it runs, with a Hindi-English consultation voiced line by line.</p>
+      <div class="film-frame">
+        <video controls preload="none" playsinline poster="/video/naad-demo-poster.jpg" aria-label="Naad demo film, 7 minutes, with subtitles">
+          <source src="/video/naad-demo.mp4" type="video/mp4">
+          <a href="/video/naad-demo.mp4">Download the Naad demo film (MP4)</a>
+        </video>
+      </div>
+      <div class="film-notes"><span>Subtitles on screen, so it works muted</span><span>Demo hospital: patients and data are fictional</span><span>Voices are AI-generated</span><span><a href="/demo/">Share this film</a></span></div>
+    </div>
   </section>
 
   <section class="hook band" aria-labelledby="hook-title">

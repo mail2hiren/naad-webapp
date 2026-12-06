@@ -5,6 +5,27 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-06
+
+A 7-minute demo film, on the website.
+
+### Added
+- **Naad demo film** (`public/video/naad-demo.mp4`, 7:10, 1080p, subtitles burned in): one morning in the demo hospital, recorded from the real app.
+  - The front desk registers a walk-in in Hindi; the doctor's live Hindi-English consultation, each line voiced as it appears; the Whisperer; facts with their evidence; the invented fever set aside; drafts approved; sign-off stopped for the missed penicillin allergy.
+  - Patient memory; pharmacy; UPI billing; a full physiotherapy session; then the patient sees his new home exercises on his phone.
+  - Closes with a section for doctors with their own clinic, the safety promises and the founding-partner pilot.
+  - American narrator and Hindi conversation voices (Kokoro, open source), music synthesised in code. The end card says the patients are fictional and the voices AI-generated.
+- **Where to watch:**
+  - a "Demo film" section on the brochure (`/brochure/#demo`), linked from its hero and its menu;
+  - a shareable page, `/demo/`, with link previews for WhatsApp and LinkedIn;
+  - "Watch the 7-minute demo film" on the staff sign-in page.
+- **How it is made** (`marketing/demo-video/`, see its README):
+  - `script.json` holds every line;
+  - `record.mjs` drives the mock app and records it frame by frame, pacing the demo's conversation to the voices;
+  - `build.mjs` assembles the film: camera moves, subtitle band, voice and music mix.
+  - Re-render after any app or script change; $0, everything runs locally.
+- Demo data: Rohan Joshi has a patient login (`rohan@digiyaan.demo`, mock mode only).
+
 ## [0.21.0] - 2026-12-03
 
 History reads like a clinical history, not a paragraph.
