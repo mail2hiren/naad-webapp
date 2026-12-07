@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-07
+
+The brochure stays still while it is read and scrolled.
+
+### Fixed
+- **Brochure jumping on phones** (`/brochure/`, most visible at `#demo`): the hero's live "Listening" caption grew and shrank between one and three lines as it typed, moving the whole page below it every few seconds (iPhones have no scroll anchoring to hide this). The caption now keeps the height of its longest sentence.
+- **Patient-journey box** changed height every 1.5 s as its stops rotated; all stops now share one box of fixed height. The tour advances every 5 s, only while on screen, and stops once a stop is tapped.
+- Sections fade in on scroll without sliding.
+
 ## [0.22.0] - 2026-12-06
 
 A 7-minute demo film, on the website.
