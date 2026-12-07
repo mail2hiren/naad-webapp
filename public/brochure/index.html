@@ -92,6 +92,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .caption-live .tag { font-family: var(--sans); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; color: var(--red); display: inline-flex; align-items: center; gap: 8px; }
 .caption-live .tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1.3s ease-in-out infinite; }
 .caption-live .who { color: var(--teal); font-weight: 500; }
+/* Every sentence sits invisibly in the same grid cell as the one being typed, so
+   the caption is always as tall as the longest sentence and the page below it
+   never moves (iPhones have no scroll anchoring to hide such a jump). */
+.live-box { flex: 1 1 18em; display: grid; }
+.live-box > span { grid-area: 1 / 1; }
+.live-box .sizer { visibility: hidden; }
 .caption-live .cursor { display: inline-block; width: .55em; height: 1.1em; background: var(--teal); vertical-align: -2px; margin-left: 2px; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes pulse { 50% { opacity: .25; } }
@@ -220,14 +226,19 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .journey-head { display: grid; gap: 14px; margin-bottom: 44px; }
 .track { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .track::before { content: ""; position: absolute; left: 8%; right: 8%; top: 27px; height: 2px; background: var(--night-3); }
-.track .runner { position: absolute; top: 22px; left: 8%; width: 12px; height: 12px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 18px var(--teal); animation: run 9s cubic-bezier(.6,0,.4,1) infinite; }
+.track .runner { position: absolute; top: 22px; left: 8%; width: 12px; height: 12px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 18px var(--teal); animation: run 30s linear infinite; }
+.track.still .runner { animation: none; opacity: 0; }
 @keyframes run { 0% { left: 8%; } 100% { left: calc(92% - 12px); } }
 .stop { position: relative; display: grid; justify-items: center; text-align: center; gap: 10px; background: none; border: 0; color: inherit; cursor: pointer; padding: 0 4px; font: inherit; }
 .stop .dot { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--night); border: 2px solid var(--night-3); color: var(--ink-soft); transition: border-color .3s, color .3s, box-shadow .3s; position: relative; z-index: 1; }
 .stop .dot svg { width: 24px; height: 24px; }
 .stop b { font-family: var(--serif); font-size: 17px; font-weight: 600; }
 .stop[aria-selected="true"] .dot { border-color: var(--teal); color: var(--teal); box-shadow: 0 0 0 6px color-mix(in srgb, var(--teal) 14%, transparent); }
-.stop-detail { margin-top: 34px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: start; background: var(--night); border: 1px solid var(--night-3); border-radius: 18px; padding: 28px; }
+.stop-detail { margin-top: 34px; display: grid; background: var(--night); border: 1px solid var(--night-3); border-radius: 18px; padding: 28px; }
+/* All six stops share one grid cell, so the box is as tall as the longest stop
+   and nothing below it moves when the stop changes. */
+.stop-panel { grid-area: 1 / 1; display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: start; transition: opacity .35s ease; }
+.stop-panel[aria-hidden="true"] { visibility: hidden; opacity: 0; }
 .stop-detail h3 { font-size: 26px; margin-bottom: 8px; }
 .stop-detail .who { color: var(--teal); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
 .stop-detail p { color: var(--ink-soft); }
@@ -237,7 +248,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 @media (max-width: 860px) {
   .track { grid-template-columns: repeat(3, 1fr); row-gap: 22px; }
   .track::before, .track .runner { display: none; }
-  .stop-detail { grid-template-columns: 1fr; }
+  .stop-panel { grid-template-columns: 1fr; }
 }
 
 /* ---------- trust ---------- */
@@ -277,7 +288,7 @@ footer em { font-family: var(--serif); color: var(--ink-soft); }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .rise { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
-    @keyframes rise { from { opacity: .15; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+    @keyframes rise { from { opacity: .35; } to { opacity: 1; } }
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -312,7 +323,7 @@ footer em { font-family: var(--serif); color: var(--ink-soft); }
       <div class="eyebrow">Ambient AI for Indian hospitals and clinics</div>
       <h1 id="hero-title">Talk to your patient. <span class="line2">Naad does the rest.</span></h1>
       <p class="lede">Naad listens to the consultation in Hindi, English or both, live. It drafts the note, the prescription, the tests and the follow-up, ties every fact to the exact words that were said, and stops you before anything is left out. You approve. You sign. Nothing enters the record without you.</p>
-      <div class="caption-live" aria-live="off"><span class="tag">Listening</span><span id="live-line"><span class="who">Patient:</span> Doctor sahab, right knee mein do mahine se dard hai</span><span class="cursor" aria-hidden="true"></span></div>
+      <div class="caption-live" aria-live="off"><span class="tag">Listening</span><span class="live-box"><span id="live-line"><span class="who">Patient:</span> Doctor sahab, right knee mein do mahine se dard hai<span class="cursor" aria-hidden="true"></span></span></span></div>
       <div class="ctas">
         <a class="btn btn-primary" href="https://naad.digiyaan.com" target="_blank" rel="noopener">Try the live demo
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M6 4h6v6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></a>
@@ -526,7 +537,7 @@ footer em { font-family: var(--serif); color: var(--ink-soft); }
       <div class="track" role="tablist" aria-label="Stops on the patient's journey">
         <span class="runner" aria-hidden="true"></span>
       </div>
-      <div class="stop-detail" role="tabpanel" id="stop-detail" aria-live="polite"></div>
+      <div class="stop-detail" role="tabpanel" id="stop-detail"></div>
     </div>
   </section>
 
@@ -628,12 +639,13 @@ footer em { font-family: var(--serif); color: var(--ink-soft); }
     ['You', 'Knee ka X-ray karwa lijiye. Do hafte baad aaiye.'],
   ];
   const liveLine = document.getElementById('live-line');
+  liveLine.parentElement.insertAdjacentHTML('afterbegin', said.map(([who, text]) => `<span class="sizer" aria-hidden="true"><span class="who">${who}:</span> ${text}<span class="cursor"></span></span>`).join(''));
   if (!reduce) {
     let s = 0, c = 0;
     const tick = () => {
       const [who, text] = said[s];
       c += 1;
-      liveLine.innerHTML = `<span class="who">${who}:</span> ${text.slice(0, c)}`;
+      liveLine.innerHTML = `<span class="who">${who}:</span> ${text.slice(0, c)}<span class="cursor" aria-hidden="true"></span>`;
       energy = .35 + .65 * Math.abs(Math.sin(c * .35));
       if (c < text.length) setTimeout(tick, 38 + Math.random() * 40);
       else { energy = .3; setTimeout(() => { s = (s + 1) % said.length; c = 0; tick(); }, 1600); }
@@ -721,14 +733,16 @@ footer em { font-family: var(--serif); color: var(--ink-soft); }
     track.appendChild(b);
     return b;
   });
-  let current = 0, auto = null;
+  detail.innerHTML = stops.map((s) => `<div class="stop-panel" aria-hidden="true"><div><div class="who">${s.who}</div><h3>${s.name}</h3><p>${s.text}</p></div><ul>${s.points.map((p) => `<li>${p}</li>`).join('')}</ul></div>`).join('');
+  const panels = [...detail.children];
+  let current = 0, auto = null, stopped = false;
+  function halt() { if (auto) { clearInterval(auto); auto = null; } }
   function show(i, user) {
     current = i;
     btns.forEach((b, k) => { b.setAttribute('aria-selected', k === i); b.tabIndex = k === i ? 0 : -1; });
-    const s = stops[i];
+    panels.forEach((p, k) => p.setAttribute('aria-hidden', k !== i));
     detail.setAttribute('aria-labelledby', `stop-${i}`);
-    detail.innerHTML = `<div><div class="who">${s.who}</div><h3>${s.name}</h3><p>${s.text}</p></div><ul>${s.points.map((p) => `<li>${p}</li>`).join('')}</ul>`;
-    if (user && auto) { clearInterval(auto); auto = null; }
+    if (user) { stopped = true; halt(); track.classList.add('still'); }
   }
   btns.forEach((b, i) => {
     b.addEventListener('click', () => show(i, true));
@@ -737,7 +751,16 @@ footer em { font-family: var(--serif); color: var(--ink-soft); }
     });
   });
   show(0);
-  if (!reduce) auto = setInterval(() => show((current + 1) % stops.length), 9000 / stops.length);
+  // Advance every 5 s (in step with the light on the track), only while the
+  // section is on screen; a tap on any stop ends the tour.
+  if (!reduce && 'IntersectionObserver' in window) {
+    const jo = new IntersectionObserver((es) => {
+      const on = es.some((e) => e.isIntersecting);
+      if (on && !auto && !stopped) auto = setInterval(() => show((current + 1) % stops.length), 5000);
+      if (!on) halt();
+    }, { threshold: .3 });
+    jo.observe(track);
+  }
 
   /* ---- copy buttons ---- */
   document.querySelectorAll('.copy[data-copy]').forEach((b) => b.addEventListener('click', () => {
