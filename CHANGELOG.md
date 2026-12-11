@@ -5,6 +5,13 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-11
+
+The doctor's suggested questions come from the AI again.
+
+### Fixed
+- Clinical Whisperer asked Anthropic for `claude-haiku-5`, a model name that does not exist, so every call returned HTTP 404 and the doctor only saw the built-in fallback questions. It now uses `claude-haiku-5-5`, the same model as live listening. If the optional `ANTHROPIC_MODEL` secret names a model that does not exist, it tries the built-in model once instead of giving up. Found in testing on 11 Dec 2026.
+
 ## [0.22.1] - 2026-12-07
 
 The brochure stays still while it is read and scrolled.
