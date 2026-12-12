@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Btn, Card, Field, Modal, Pill, SectionHead, inputCls } from '../ui';
-import { LineChart } from '../LineChart';
 import { NaadLogo } from '../Brand';
 import { VisitTimeline, type TimelineItem } from './VisitTimeline';
+import { ExercisesTeaser, MyExercises } from './MyExercises';
 import { STAGE_LABEL } from '../../lib/journey';
 import { usePatientData, type PatientData } from '../../hooks/usePatientData';
 import { supabase } from '../../lib/supabaseClient';
@@ -17,12 +17,13 @@ import {
   STATUS_LABEL, VISIT_LABEL, apptStart, balance, clinicNow, clinicToday, dayLabel, money, slotLength, timeLabel, type Slot,
 } from '../../lib/schedule';
 import { vitalFlags } from '../../lib/ward';
-import type { AppointmentRow, BillRow, JourneyStage, PatientRow, PhysioPlanRow, PractitionerRow, TherapySessionRow } from '../../types/db';
+import type { AppointmentRow, BillRow, JourneyStage, PatientRow, PractitionerRow } from '../../types/db';
 
-type Tab = 'home' | 'visits' | 'medicines' | 'bills' | 'reports';
+type Tab = 'home' | 'visits' | 'exercises' | 'medicines' | 'bills' | 'reports';
 const TABS: { key: Tab; label: string; icon: string }[] = [
   { key: 'home', label: 'Home', icon: '⌂' },
   { key: 'visits', label: 'Visits', icon: '📅' },
+  { key: 'exercises', label: 'Exercises', icon: '🏃' },
   { key: 'medicines', label: 'Medicines', icon: '💊' },
   { key: 'bills', label: 'Bills', icon: '₹' },
   { key: 'reports', label: 'Reports', icon: '📄' },
@@ -81,13 +82,14 @@ export function PatientApp({ patient, onSignOut }: { patient: PatientRow; onSign
 
         {tab === 'home' && <Home patient={patient} data={data} timeline={timeline} onBook={() => { go('visits'); setBooking(true); }} onGo={go} />}
         {tab === 'visits' && <Visits patient={patient} data={data} timeline={timeline} booking={booking} setBooking={setBooking} />}
+        {tab === 'exercises' && <MyExercises data={data} people={data.doctors} />}
         {tab === 'medicines' && <Medicines data={data} />}
         {tab === 'bills' && <Bills data={data} patient={patient} />}
         {tab === 'reports' && <Reports data={data} patient={patient} onSent={() => { void reload(); }} />}
       </main>
 
       <nav aria-label="Patient app" className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-solid border-t border-line" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {TABS.map((t) => (
             <li key={t.key}>
               <button type="button" data-testid={`pt-tab-${t.key}-m`} aria-current={tab === t.key ? 'page' : undefined} onClick={() => go(t.key)}
@@ -218,7 +220,7 @@ function Home({ patient, data, timeline, onBook, onGo }: { patient: PatientRow; 
         </Card>
       )}
 
-      <MyTherapy plans={data.plans} sessions={data.sessions} />
+      <ExercisesTeaser data={data} people={data.doctors} onOpen={() => onGo('exercises')} />
 
       {stageIdx >= 0 && (
         <Card className="mb-4">
@@ -537,34 +539,4 @@ function Reports({ data, patient, onSent }: { data: PatientData; patient: Patien
   );
 }
 
-/** The patient's active physiotherapy: home exercises and pain over sessions. */
-function MyTherapy({ plans, sessions }: { plans: PhysioPlanRow[]; sessions: TherapySessionRow[] }) {
-  const plan = plans.find((p) => p.status === 'active');
-  if (!plan) return null;
-  const own = sessions.filter((s) => s.plan_id === plan.id && s.pain_score != null);
-  const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  return (
-    <>
-      <Card className="mb-4" data-testid="my-exercises">
-        <SectionHead eyebrow="Physiotherapy" title="Your home exercises" desc={`For: ${plan.condition ?? 'your therapy plan'}. Do these on the days shown; stop and tell your physio if anything causes sharp pain.`} />
-        <ul className="flex flex-col divide-y divide-line">
-          {(plan.home_programme ?? []).map((h, i) => (
-            <li key={`${h.name}-${i}`} className="py-3">
-              <div className="font-semibold text-[16px]">{h.name}</div>
-              <div className="text-ink-soft">{h.sets ? `${h.sets} sets of ` : ''}{h.reps}{h.timesPerWeek ? ` · ${h.timesPerWeek} days a week` : ''}</div>
-              {h.notes && <div className="text-sm mt-0.5">{h.notes}</div>}
-            </li>
-          ))}
-          {(plan.home_programme ?? []).length === 0 && <li className="py-2 text-ink-soft">Your physio hasn't added home exercises yet.</li>}
-        </ul>
-      </Card>
-      {own.length > 0 && (
-        <Card className="mb-4" data-testid="my-progress">
-          <SectionHead eyebrow="Physiotherapy" title="Your progress" desc={`Pain score after each session (0 = no pain, 10 = worst). ${own.length} session${own.length === 1 ? '' : 's'} so far.`} />
-          <LineChart points={own.map((s, i) => ({ label: `S${i + 1} · ${day(s.date)}`, value: s.pain_score as number }))} yMax={10} title="Your pain score by session" />
-        </Card>
-      )}
-    </>
-  );
-}
 

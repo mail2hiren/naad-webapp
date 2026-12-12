@@ -285,7 +285,7 @@ for (const vp of [{ n: 'phone', w: 390, h: 844 }, { n: 'desktop', w: 1280, h: 80
     await page.getByTestId('patient-login-submit').click();
     await expect(page.getByRole('heading', { name: 'Kavita Deshmukh' })).toBeVisible();
     const found: Awaited<ReturnType<typeof scan>> = [];
-    for (const t of ['home', 'visits', 'medicines', 'bills', 'reports']) {
+    for (const t of ['home', 'visits', 'exercises', 'medicines', 'bills', 'reports']) {
       await page.getByTestId(vp.n === 'phone' ? `pt-tab-${t}-m` : `pt-tab-${t}`).click();
       if (t === 'visits') { await page.getByTestId('visits-book').click(); await page.getByTestId('pt-book-day').fill('2026-08-31'); }
       await page.waitForTimeout(400);

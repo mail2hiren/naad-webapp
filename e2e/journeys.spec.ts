@@ -116,6 +116,7 @@ test('J2 physiotherapy course: referral accepted, home programme, a live session
 
   // Kavita sees her new exercise and progress in her app.
   await patientLogin(page, 'kavita@digiyaan.demo');
+  await page.locator('[data-testid="pt-tab-exercises"]:visible, [data-testid="pt-tab-exercises-m"]:visible').first().click();
   await expect(page.getByTestId('my-exercises')).toContainText('Bird dog');
   await expect(page.getByTestId('my-progress')).toBeVisible();
 });
