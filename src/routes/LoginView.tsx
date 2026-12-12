@@ -61,8 +61,7 @@ export default function LoginView() {
         <h1 className="text-2xl mb-2">Sign in</h1>
         <p className="text-ink-soft leading-relaxed mb-6">
           Choose your role and sign in. You'll go straight to your own workspace.
-          Patients choose Patient, or{' '}
-          <a href={`${import.meta.env.BASE_URL}patient`} data-testid="to-patient-app" className="font-semibold text-accent-ink underline-offset-2 hover:underline">open the patient app</a>.
+          Patients choose Patient.
         </p>
 
         <form onSubmit={handleSubmit} data-testid="login-form">
@@ -120,6 +119,12 @@ export default function LoginView() {
         </form>
         <ForgotPassword initialEmail={email} />
         <p className="mt-6 pt-4 border-t border-line text-sm text-ink-soft">
+          A patient?{' '}
+          <a href={`${import.meta.env.BASE_URL}patient`} data-testid="to-patient-app" className="inline-flex items-center min-h-11 font-semibold text-accent-ink underline-offset-2 hover:underline">
+            Open the patient app
+          </a>
+        </p>
+        <p className="text-sm text-ink-soft">
           New to Naad?{' '}
           <a href={`${import.meta.env.BASE_URL}demo/`} data-testid="watch-demo" className="inline-flex items-center min-h-11 font-semibold text-accent-ink underline-offset-2 hover:underline">
             Watch the 7-minute demo film
