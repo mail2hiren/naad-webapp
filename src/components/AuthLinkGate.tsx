@@ -114,9 +114,10 @@ function SetPasswordFromLink({ invited, onDone }: { invited: boolean; onDone: ()
   );
 }
 
-/** "Forgot password?" for the staff and super admin sign-in pages. The reset
+/** "Forgot password?" for the staff, patient and super admin sign-in pages.
+ * returnTo is the path (no leading slash) the reset link opens, e.g. "patient". The reset
  * email links back to this app, where AuthLinkGate takes over. */
-export function ForgotPassword({ initialEmail = '' }: { initialEmail?: string }) {
+export function ForgotPassword({ initialEmail = '', returnTo = '' }: { initialEmail?: string; returnTo?: string }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState(initialEmail);
   const [sent, setSent] = useState(false);
@@ -126,7 +127,7 @@ export function ForgotPassword({ initialEmail = '' }: { initialEmail?: string })
     e.preventDefault();
     if (!email.trim()) return;
     setBusy(true);
-    await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}` });
+    await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}${returnTo}` });
     setBusy(false);
     setSent(true); // same message whether or not the email has a login
   }

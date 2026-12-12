@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { Panel, Btn, inputCls } from '../components/ui';
 import { PatientApp } from '../components/patient/PatientApp';
+import { ForgotPassword } from '../components/AuthLinkGate';
 import type { PatientRow } from '../types/db';
 
 /**
@@ -12,7 +13,7 @@ import type { PatientRow } from '../types/db';
  */
 export default function PatientPortalView() {
   const [patient, setPatient] = useState<PatientRow | null>(null);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => new URLSearchParams(window.location.search).get('email') ?? '');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
@@ -119,6 +120,13 @@ export default function PatientPortalView() {
               {signingIn ? 'Signing in…' : 'Sign in'}
             </Btn>
           </form>
+          <ForgotPassword initialEmail={email} returnTo="patient" />
+          <p className="mt-6 pt-4 border-t border-line text-sm text-ink-soft">
+            Work at the clinic?{' '}
+            <a href={`${import.meta.env.BASE_URL}login`} data-testid="to-staff-sign-in" className="inline-flex items-center min-h-11 font-semibold text-accent-ink underline-offset-2 hover:underline">
+              Staff sign-in
+            </a>
+          </p>
         </Panel>
       </div>
     );

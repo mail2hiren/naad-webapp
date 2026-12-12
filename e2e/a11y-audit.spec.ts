@@ -134,7 +134,7 @@ test('keyboard: a skip link is the first tab stop and jumps to main content', as
 
 test('every workspace has its own page title', async ({ page }) => {
   await page.goto('/login');
-  await expect(page).toHaveTitle('Staff sign-in — Naad');
+  await expect(page).toHaveTitle('Sign in — Naad');
   await login(page, 'receptionist', 'sunita@digiyaan.demo');
   await expect(page).toHaveTitle('Today — Naad');
 });

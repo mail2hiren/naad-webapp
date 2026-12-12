@@ -5,6 +5,17 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-12
+
+Patients can find their sign-in from the main sign-in screen.
+
+### Added
+- The sign-in screen's role list has Patient. Choosing it opens the patient app's sign-in, with the email already typed. The screen also says patients can open the patient app. (The patient app was only at /patient, and nothing on the sign-in screen pointed to it.)
+- The patient sign-in has "Forgot password?" (the reset link opens the patient app) and a link back to staff sign-in.
+
+### Changed
+- The sign-in screen is titled "Sign in" rather than "Staff sign-in".
+
 ## [0.25.0] - 2026-12-12
 
 The real app now runs a visit the way the demo video does: a fresh visit each time, then a step-by-step review on the phone.

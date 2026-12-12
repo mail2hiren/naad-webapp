@@ -14,6 +14,10 @@ const ROLE_OPTIONS: { value: StaffRole; label: string }[] = [
   { value: 'admin', label: 'Admin' },
 ];
 
+/** Not a staff role: patients sign in on their own page (/patient), so
+ * choosing it takes them there with the email they typed. */
+const PATIENT = 'patient';
+
 /** Secure Authentication Gateway (/login). Validates credentials against
  * Supabase Auth, then checks the signed-in account's real practitioner
  * role against the selected role dropdown -- the dropdown is a UX
@@ -38,7 +42,7 @@ export default function LoginView() {
   }
 
   useEffect(() => {
-    document.title = 'Staff sign-in — Naad';
+    document.title = 'Sign in — Naad';
   }, []);
 
   useEffect(() => {
@@ -54,9 +58,10 @@ export default function LoginView() {
         <div className="mb-7">
           <NaadLogo sub="Ambient AI for doctors" />
         </div>
-        <h1 className="text-2xl mb-2">Staff sign-in</h1>
+        <h1 className="text-2xl mb-2">Sign in</h1>
         <p className="text-ink-soft leading-relaxed mb-6">
           Choose your role and sign in. You'll go straight to your own workspace.
+          Patients choose Patient.
         </p>
 
         <form onSubmit={handleSubmit} data-testid="login-form">
@@ -66,9 +71,16 @@ export default function LoginView() {
               data-testid="login-role"
               className={inputCls}
               value={role}
-              onChange={(e) => setRole(e.target.value as StaffRole)}
+              onChange={(e) => {
+                if (e.target.value === PATIENT) {
+                  navigate(`/patient${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ''}`);
+                  return;
+                }
+                setRole(e.target.value as StaffRole);
+              }}
             >
               {ROLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              <option value={PATIENT}>Patient</option>
             </select>
           </label>
           <label className="block mt-2.5">
@@ -107,6 +119,12 @@ export default function LoginView() {
         </form>
         <ForgotPassword initialEmail={email} />
         <p className="mt-6 pt-4 border-t border-line text-sm text-ink-soft">
+          A patient?{' '}
+          <a href={`${import.meta.env.BASE_URL}patient`} data-testid="to-patient-app" className="inline-flex items-center min-h-11 font-semibold text-accent-ink underline-offset-2 hover:underline">
+            Open the patient app
+          </a>
+        </p>
+        <p className="text-sm text-ink-soft">
           New to Naad?{' '}
           <a href={`${import.meta.env.BASE_URL}demo/`} data-testid="watch-demo" className="inline-flex items-center min-h-11 font-semibold text-accent-ink underline-offset-2 hover:underline">
             Watch the 7-minute demo film
