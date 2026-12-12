@@ -10,6 +10,9 @@
 //     hospital only (add_staff, set_staff_active, reset_password, save_department,
 //     get_hospital for their org);
 //   - anyone else gets 403.
+// Patient app passwords (list_patient_logins, set_patient_password) are for
+// super admins only: the super admin types the new password, which is set on
+// the patient's login and never stored, returned or logged.
 // Every change is written to platform_audit. New and reset logins get a
 // one-time temporary password and must choose their own at first sign-in
 // (user_metadata.must_change_password). Passwords are never logged.
@@ -159,6 +162,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       case 'set_staff_active': return json(await setStaffActive(admin, caller, body));
       case 'reset_password': return json(await resetPassword(admin, deps, caller, body));
       case 'list_audit': return json(await listAudit(admin));
+      case 'list_patient_logins': return json(await listPatientLogins(admin, need(body.orgId, 'Hospital')));
+      case 'set_patient_password': return json(await setPatientPassword(admin, caller, body));
       default: return json({ error: 'Unknown action' }, 400);
     }
   } catch (e) {
@@ -337,6 +342,34 @@ async function resetPassword(admin: SupabaseLike, deps: Deps, caller: Caller, bo
   if (error) throw new HttpError(500, 'Could not reset the password.');
   await audit(admin, caller, 'reset_password', pr.org_id, pr.name);
   return { tempPassword: password };
+}
+
+/** Patients of one hospital who have a patient app login, with its email. */
+async function listPatientLogins(admin: SupabaseLike, orgId: string) {
+  const { data: rows } = await admin.from('patients').select('id, name, mrn, auth_user_id').eq('org_id', orgId).order('name');
+  const withLogin = (rows ?? []).filter((r: Record<string, unknown>) => r.auth_user_id);
+  const patients = await Promise.all(withLogin.map(async (r: Record<string, unknown>) => {
+    const { data } = await admin.auth.admin.getUserById(r.auth_user_id);
+    return { id: r.id, name: r.name, mrn: r.mrn ?? null, email: data?.user?.email ?? null };
+  }));
+  return { patients };
+}
+
+export const MIN_PATIENT_PASSWORD = 8;
+
+async function setPatientPassword(admin: SupabaseLike, caller: Caller, body: Record<string, unknown>) {
+  const patientId = need(body.patientId, 'Patient');
+  // Not trimmed or cut: the password is used exactly as typed.
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (password.length < MIN_PATIENT_PASSWORD) throw new HttpError(400, `Use at least ${MIN_PATIENT_PASSWORD} characters.`);
+  if (password.length > 72) throw new HttpError(400, 'Use at most 72 characters.');
+  const { data: pt } = await admin.from('patients').select('id, org_id, name, auth_user_id').eq('id', patientId).maybeSingle();
+  if (!pt) throw new HttpError(404, 'Patient not found.');
+  if (!pt.auth_user_id) throw new HttpError(409, 'This patient has no patient app login.');
+  const { error } = await admin.auth.admin.updateUserById(pt.auth_user_id, { password });
+  if (error) throw new HttpError(500, 'Could not set the password.');
+  await audit(admin, caller, 'set_patient_password', pt.org_id, pt.name);
+  return { ok: true };
 }
 
 async function listAudit(admin: SupabaseLike) {
