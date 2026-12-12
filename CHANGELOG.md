@@ -5,6 +5,22 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.22.3] - 2026-12-12
+
+Live listening works on iPhones, and survives a dropped connection.
+
+### Fixed
+- **No live words on iPhones.** Live listening sent the speech service short pieces of the iPhone's own recording format (MP4/AAC), which a live stream cannot decode, so nothing ever came back. It now sends raw 16 kHz, 16-bit mono audio (`src/lib/pcmStream.ts`, Web Audio with an AudioWorklet, older browsers fall back to a ScriptProcessor) and names that format in the stream's address. Same on every browser; about 32 kB of audio a second. The full recording for the final note is unchanged.
+- **A dropped connection ended live listening for the rest of the visit.** It is now reopened with a fresh pass, up to 5 times per recording, while the recording carries on. The words already shown stay.
+- iPhones sometimes start audio paused; the next tap on the page now resumes it.
+
+### Note
+- Live listening also needs the speech key in the Supabase secret `DEEPGRAM_API_KEY` to have Deepgram's **Member** role: the short pass the browser uses is refused (HTTP 403) for a key without it. Recorded transcription works with either. This is a setting, not code.
+
+### Tests
+- `e2e/real-ambient-live.spec.ts`: fake microphone to a stubbed live service; checks the format in the address, that audio flows, that words reach the screen, a reconnect after a drop, a clean stop, and the message when the pass is refused.
+- `tests/lib/pcmStream.test.ts`: rate conversion (48 and 44.1 kHz to 16 kHz), 16-bit conversion, fixed-size chunks, the stream address.
+
 ## [0.22.1] - 2026-12-07
 
 The brochure stays still while it is read and scrolled.
