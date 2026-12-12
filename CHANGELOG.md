@@ -5,6 +5,17 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-12
+
+The real app now runs a visit the way the demo video does: a fresh visit each time, then a step-by-step review on the phone.
+
+### Added
+- Phones: after Stop, a bar at the bottom walks the doctor through the review one step at a time: Not asked yet, Check the facts, Approve the drafts, Read the note, Sign and finish. Back and Next scroll to each part. While Naad is still writing up the conversation or finding the facts, the bar says so instead of leaving the screen quiet.
+- Medicine drafts say what the doctor did not say aloud ("Not said: dose, when to take it, how many days"), so it can be added in the Prescription tab after approving.
+
+### Fixed
+- Starting dictation for a patient whose open visit was from an earlier day reopened that old visit, with its old note (all of today's tests landed in a visit from 27 August). Now an open visit from an earlier day is left as it was, a note says it was never signed, and dictation opens a new visit for today. Ward patients keep their running visit. No database change.
+
 ## [0.24.0] - 2026-12-12
 
 The Clinical Whisperer is on the doctor's phone screen while recording, one whole question at a time, and its questions come from the AI again.

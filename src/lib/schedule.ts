@@ -167,6 +167,12 @@ export function clinicToday(): string {
   return frozenDemo() ? '2026-08-29' : dayKey(new Date());
 }
 
+/** An outpatient visit belongs to the day it started: one left open from an
+ * earlier day is not resumed (a ward stay spans days and is always resumed). */
+export function visitIsCurrent(startedAt: string, today: string, ward = false): boolean {
+  return ward || dayKey(new Date(startedAt)) >= today;
+}
+
 /** "Now" for the front desk. The frozen-date test builds stop the clock at
  * 11:05 on the seed day, so tests see the same past and free slots every run. */
 export function clinicNow(): Date {

@@ -42,13 +42,18 @@ export function VisitDrafts({ drafts: all, allergies, currentRx, canOrderTests, 
     } finally { setBusy(false); }
   }
 
-  const Row = ({ kind, d, title, line, warn }: { kind: DraftKind; d: AnyDraft; title: string; line: string; warn?: string[] }) => (
+  const Row = ({ kind, d, title, line, warn, missing }: { kind: DraftKind; d: AnyDraft; title: string; line: string; warn?: string[]; missing?: string[] }) => (
     <li className="bg-surface-2 rounded-lg px-3 py-2" data-testid="draft-row" data-kind={kind}>
       <div className="flex items-start justify-between gap-2 flex-wrap">
         <div className="min-w-0">
           <div className="text-sm font-semibold text-ink">{title}</div>
           {line && <div className="text-sm text-ink">{line}</div>}
           <div className="text-xs text-ink-soft mt-0.5">You said: <q>{d.quote}</q></div>
+          {missing && missing.length > 0 && (
+            <div className="text-sm text-gate font-semibold mt-0.5" data-testid="draft-missing">
+              Not said: {missing.join(', ')}. Add it in the Prescription tab after approving.
+            </div>
+          )}
           {warn?.map((w) => <div key={w} className="text-sm text-danger font-semibold mt-0.5">{w}</div>)}
         </div>
         <div className="flex gap-1">
@@ -78,8 +83,9 @@ export function VisitDrafts({ drafts: all, allergies, currentRx, canOrderTests, 
                 .filter((w) => w.text.toLowerCase().includes(d.name.toLowerCase().split(' ')[0]))
                 .map((w) => w.text);
               if (!d.known) warn.unshift('Not in the medicine list: check the name before approving.');
+              const notSaid = [!d.dosage && 'dose', !d.frequency && 'when to take it', !d.duration && 'how many days'].filter(Boolean) as string[];
               return <Row key={d.factId} kind="rx" d={d} title={`${d.name}${d.dosage ? ` ${d.dosage}` : ''}`}
-                line={[d.frequency, d.duration, d.food].filter(Boolean).join(' · ')} warn={warn} />;
+                line={[d.frequency, d.duration, d.food].filter(Boolean).join(' · ')} warn={warn} missing={notSaid} />;
             })}
           </ul>
         </section>

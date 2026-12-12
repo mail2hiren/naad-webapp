@@ -187,12 +187,12 @@ export const appointments: AppointmentRow[] = [
 export const encounters: EncounterRow[] = [
   {
     id: 'enc-meera-1', org_id: ORG_ID, patient_id: 'p-meera', practitioner_id: 'pr-surgeon', specialty: 'Orthopedics', status: 'in_progress',
-    started_at: '2026-08-27T04:00:00Z',
+    started_at: '2026-08-29T04:00:00Z',
     pre_consult_summary: { height: 160, weight: 71, bloodPressure: '148/92', pulseRate: 96, complaints: 'Pre-operative assessment, total knee replacement, listed.', frontDeskNotes: 'AI insight: recurrent elevated heart rate trends on chart history, flagged for pre-anesthesia clearance.' },
     clinical_note: {
       soapSummary: { history: 'Reports intermittent palpitations and mild exertional breathlessness over 2 weeks; denies chest pain.', examination: ['BP 148/92, HR 96 and irregular, SpO2 98%', 'Pre-op labs pending'], assessment: ['Essential hypertension, poorly controlled - elevated peri-operative cardiac risk'], plan: 'Cardiology pre-anesthesia clearance requested; hold surgical scheduling pending clearance.' },
       rehabExercises: [], precautions: ['Pre-anesthesia clearance required before surgical scheduling'], dosAndDonts: [],
-      lastUpdatedBy: 'Dr. Sagar Karvir', timestamp: '2026-08-27T04:05:00Z',
+      lastUpdatedBy: 'Dr. Sagar Karvir', timestamp: '2026-08-29T04:05:00Z',
     },
     setting: 'clinic', ward: null, bed: null, recording_consent: 'given', capture_mode: 'dictation',
     consultation_fee: null, billing_notes: null, payment_status: 'unpaid',

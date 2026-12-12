@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useClinic } from '../context/ClinicContext';
 import { supabase, scriptedAmbient } from '../lib/supabaseClient';
 import { markSeen, newId, startConsult } from '../lib/frontDesk';
-import { clinicNow, clinicToday } from '../lib/schedule';
+import { clinicNow, clinicToday, dayKey, dayLabel, visitIsCurrent } from '../lib/schedule';
 import { demoExtractionFor } from '../mock/demoExtraction';
 import { useRealAmbientCapture, type ExtractResult } from '../hooks/useRealAmbientCapture';
 import Shell from '../components/Shell';
@@ -18,6 +18,7 @@ import { AmbientOrb, Btn, BulletList, BulletListEditor, Card, Collapsible, Field
 import { ClinicalAssistantSidebar, useWhispererPrompts } from './doctor/ClinicalAssistantSidebar';
 import { useLiveListen, isQuestion } from '../hooks/useLiveListen';
 import { LiveTranscript, NotAskedCard, WhisperNext, WhisperStrip } from '../components/doctor/LiveListen';
+import { PhoneReviewSteps } from '../components/doctor/PhoneReviewSteps';
 import { MyDay } from '../components/doctor/MyDay';
 import { PatientSnapshot } from '../components/doctor/PatientSnapshot';
 import { OrdersPanel } from '../components/doctor/OrdersPanel';
@@ -27,7 +28,7 @@ import { useOrgTable } from '../hooks/useOrgTable';
 import { RxTools } from '../components/doctor/RxTools';
 import { FactsReview } from '../components/doctor/FactsReview';
 import { VisitDrafts, type AnyDraft, type DraftKind } from '../components/doctor/VisitDrafts';
-import { draftsFromFacts, type AdviceDraft, type FollowUpDraft, type RxDraft, type TestDraft } from '../lib/visitDrafts';
+import { draftCount, draftsFromFacts, type AdviceDraft, type FollowUpDraft, type RxDraft, type TestDraft } from '../lib/visitDrafts';
 import { addFollowUp } from '../lib/deskActions';
 import { useAmbientFacts, turnsFromDiarized, type FactRow } from '../hooks/useAmbientFacts';
 import { factLine, labelOf, gaps as factGaps, mustNotMiss, noteSections, noteText } from '../lib/factsNote';
@@ -114,11 +115,18 @@ export default function DoctorView() {
     [patients, practitioner],
   );
 
-  const encounter = useMemo(
-    () => encounters.find((e) => e.patient_id === activePatientId
-      && e.practitioner_id === practitioner?.id && e.status === 'in_progress') ?? null,
+  // An outpatient visit belongs to one clinic day. One left open from an earlier
+  // day is not resumed: the doctor starts a fresh visit (ward stays span days).
+  const openEncounters = useMemo(
+    () => encounters.filter((e) => e.patient_id === activePatientId
+      && e.practitioner_id === practitioner?.id && e.status === 'in_progress'),
     [encounters, activePatientId, practitioner],
   );
+  const encounter = useMemo(
+    () => openEncounters.find((e) => visitIsCurrent(e.started_at, clinicToday(), isWardPatient)) ?? null,
+    [openEncounters, isWardPatient],
+  );
+  const leftOpen = !encounter ? openEncounters[0] ?? null : null;
   const prescription = useMemo(
     () => (encounter ? prescriptions.find((r) => r.encounter_id === encounter.id) ?? null : null),
     [prescriptions, encounter],
@@ -943,6 +951,11 @@ export default function DoctorView() {
                       <div>
                         <div className="text-ink font-semibold text-[15px] mb-1">Ready to start the visit</div>
                         <p className="text-ink-soft text-sm">With the patient's consent, start recording. Naad drafts the note while you talk.</p>
+                        {leftOpen && (
+                          <p className="text-ink-soft text-sm mt-1" data-testid="left-open-visit">
+                            A visit from {dayLabel(dayKey(new Date(leftOpen.started_at)))} was never signed. Starting today opens a new visit; that one stays as it was.
+                          </p>
+                        )}
                       </div>
                       <Btn variant="glow" data-testid="start-dictation" disabled={startBusy} onClick={handleStartDictation}>
                         {startBusy ? 'Starting…' : 'Start recording'}
@@ -1082,7 +1095,7 @@ export default function DoctorView() {
 
                   {/* ---- Editable clinical note (Human-In-The-Loop) ------------ */}
                   {encounter && noteDraft && (
-                    <Card>
+                    <Card data-testid="clinical-note">
                       <div className="text-base font-bold text-ink mb-3">Clinical Note</div>
 
                       {/* Each block below is independently collapsible --
@@ -1316,7 +1329,7 @@ export default function DoctorView() {
               sidebar's checklist -- a real regression caught by re-checking
               the screenshot, not by any test. Full-width normal flow avoids
               covering anything, at the cost of a little scrolling.) ------- */}
-          <Card className="flex items-center justify-between gap-4 flex-wrap">
+          <Card className="flex items-center justify-between gap-4 flex-wrap" data-testid="sign-card">
             <div>
               <div className="text-ink font-semibold text-[15px] mb-1">Sign and finish</div>
               <p className="text-ink-soft text-sm">
@@ -1347,6 +1360,21 @@ export default function DoctorView() {
 
       {encounter && !dictationPaused && (scriptedAmbient || realCapture.status === 'recording') && (
         <WhisperStrip questions={whisperQuestions} heard={live.heard} asked={live.asked} ticked={checklistAnswers} later={whisperLater} onStop={() => { void handleStopDictation(); }} />
+      )}
+
+      {encounter && dictationPaused && (
+        <PhoneReviewSteps
+          key={`${encounter.id}-${segmentsRef.current}`}
+          working={!scriptedAmbient && realCapture.status === 'processing' ? 'Writing up the conversation'
+            : factsTray.status === 'working' ? 'Finding the facts and drafts' : null}
+          steps={[
+            ...(notAskedOpen && notAsked.length ? [{ target: 'not-asked', label: 'Not asked yet' }] : []),
+            ...(factsTray.status !== 'idle' ? [{ target: 'facts-review', label: 'Check the facts' }] : []),
+            ...(factsTray.status === 'ready' && draftCount(visitDrafts) > 0 ? [{ target: 'visit-drafts', label: 'Approve the drafts' }] : []),
+            ...(noteDraft ? [{ target: 'clinical-note', label: 'Read the note' }] : []),
+            { target: 'sign-card', label: 'Sign and finish' },
+          ]}
+        />
       )}
 
       {leftOutOpen && (
