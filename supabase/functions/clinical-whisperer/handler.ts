@@ -14,7 +14,7 @@
 //
 // Kept free of Deno globals so Node can test it (tests/functions).
 
-export const DEFAULT_MODEL = "claude-haiku-5";
+export const DEFAULT_MODEL = "claude-haiku-5-5"; // same model as live-listen's WHISPER_MODEL
 export const ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages";
 export const ANTHROPIC_VERSION = "2023-06-01";
 // Conservative (Haiku 4.5) list prices; the real model is cheaper, so the
@@ -138,16 +138,24 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
   // 4. The model call.
   try {
-    const resp = await deps.fetch(ANTHROPIC_MESSAGES_URL, {
+    const ask = (model: string) => deps.fetch(ANTHROPIC_MESSAGES_URL, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": ANTHROPIC_VERSION },
       body: JSON.stringify({
-        model: deps.env("ANTHROPIC_MODEL") || DEFAULT_MODEL,
+        model,
         max_tokens: 400,
         system: SYSTEM_PROMPT,
         messages: [{ role: "user", content: caseLines.join("\n") }],
       }),
     });
+    const configured = deps.env("ANTHROPIC_MODEL") || DEFAULT_MODEL;
+    let resp = await ask(configured);
+    // An unknown or retired model name (HTTP 404) in the optional secret must not
+    // switch the questions off: try the built-in model once instead.
+    if (resp.status === 404 && configured !== DEFAULT_MODEL) {
+      console.error("clinical-whisperer: configured model not found, using the default");
+      resp = await ask(DEFAULT_MODEL);
+    }
     if (!resp.ok) {
       console.error("clinical-whisperer: Anthropic API status", resp.status);
       return fallback(`Anthropic API ${resp.status}`);

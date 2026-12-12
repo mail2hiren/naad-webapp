@@ -61,3 +61,21 @@ test('on a phone, the Whisperer is one line at the bottom while recording', asyn
   await expect(page.getByTestId('whisper-strip')).toHaveCount(0);
   await expect(page.getByText('Check the AI draft before you sign')).toBeVisible();
 });
+
+test('on a phone, the Whisperer list shows under the live words, with what is covered, and can be ticked', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startVisit(page);
+  const list = page.getByTestId('phone-whisperer');
+  await expect(list).toBeVisible();
+  await expect(list).toContainText('Radiation of pain');
+  await expect(list).toContainText('Joint space alignment on imaging');
+  await expect(page.getByTestId('phone-whisperer-count')).toHaveText('2 of 5 covered');
+  await expect(list).toContainText('Heard: yes, about 30 minutes in the morning');
+
+  // A check the AI can't hear, ticked by hand.
+  await list.getByTestId('phone-whisperer-item').filter({ hasText: 'Joint space alignment on imaging' }).click();
+  await expect(page.getByTestId('phone-whisperer-count')).toHaveText('3 of 5 covered');
+
+  await page.getByTestId('whisper-strip-stop').click();
+  await expect(page.getByTestId('phone-whisperer')).toHaveCount(0);
+});

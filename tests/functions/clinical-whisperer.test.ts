@@ -4,7 +4,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { handle, DOCTOR_ROLES } from '../../supabase/functions/clinical-whisperer/handler.ts';
+import { handle, DOCTOR_ROLES, DEFAULT_MODEL } from '../../supabase/functions/clinical-whisperer/handler.ts';
+import { WHISPER_MODEL } from '../../supabase/functions/live-listen/contract.ts';
 import { ENV, fakeSupabase, seedDb, type Db } from './fakes.ts';
 
 const CASE = { specialty: 'Orthopedics', complaints: 'Right knee pain after a fall, Mrs Secretname' };
@@ -87,4 +88,30 @@ test('model errors and unparseable replies fail soft and log no patient words', 
     console.error = orig;
   }
   assert.ok(logged.every((l) => !l.includes('Secretname') && !l.includes('anthropic error body')), logged.join('\n'));
+});
+
+test('the default model is a real model name, the same one live listening uses', () => {
+  // 'claude-haiku-5' does not exist: every call got HTTP 404 and the questions fell back.
+  assert.equal(DEFAULT_MODEL, WHISPER_MODEL);
+  assert.match(DEFAULT_MODEL, /^claude-[a-z]+-\d+-\d+$/);
+});
+
+test('an unknown model in the ANTHROPIC_MODEL secret falls back to the default model once', async () => {
+  const db = seedDb();
+  const models: string[] = [];
+  const fetchFn = (async (_input: string | URL | Request, init?: RequestInit) => {
+    const m = JSON.parse(String(init?.body)).model;
+    models.push(m);
+    if (m !== DEFAULT_MODEL) return new Response('not_found_error', { status: 404 });
+    return Response.json({ content: [{ type: 'text', text: '{"prompts":["Pain at night?"]}' }], usage: { input_tokens: 10, output_tokens: 5 } });
+  }) as typeof fetch;
+  const req = new Request('https://example.supabase.co/functions/v1/clinical-whisperer', {
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer user-jwt' }, body: JSON.stringify(CASE),
+  });
+  const orig = console.error; console.error = () => {};
+  try {
+    const res = await handle(req, { env: (k) => (k === 'ANTHROPIC_MODEL' ? 'claude-made-up' : ENV[k]), fetch: fetchFn, createClient: fakeSupabase(db, 'u-surg') });
+    assert.deepEqual(await res.json(), { prompts: ['Pain at night?'], fallback: false });
+  } finally { console.error = orig; }
+  assert.deepEqual(models, ['claude-made-up', DEFAULT_MODEL]);
 });

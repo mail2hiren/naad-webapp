@@ -17,7 +17,7 @@ import { blankSessionForm, mergeProgramme, sessionFormHasContent, sessionFromFac
 import { AmbientOrb, Btn, BulletList, BulletListEditor, Card, Collapsible, Field, Modal, Pill, Tabs, inputCls } from '../components/ui';
 import { ClinicalAssistantSidebar, useWhispererPrompts } from './doctor/ClinicalAssistantSidebar';
 import { useLiveListen, isQuestion } from '../hooks/useLiveListen';
-import { LiveTranscript, NotAskedCard, WhisperStrip } from '../components/doctor/LiveListen';
+import { LiveTranscript, NotAskedCard, WhisperList, WhisperStrip } from '../components/doctor/LiveListen';
 import { MyDay } from '../components/doctor/MyDay';
 import { PatientSnapshot } from '../components/doctor/PatientSnapshot';
 import { OrdersPanel } from '../components/doctor/OrdersPanel';
@@ -978,6 +978,11 @@ export default function DoctorView() {
                       </div>
 
                       <LiveTranscript status={live.status} turns={live.turns} interim={live.interim} />
+
+                      {!dictationPaused && (scriptedAmbient || realCapture.status === 'recording') && (
+                        <WhisperList items={whisperPrompts.items} heard={live.heard} ticked={checklistAnswers}
+                          aiActive={whisperPrompts.aiActive} loading={whisperPrompts.loading} onToggle={toggleChecklist} />
+                      )}
 
                       {!scriptedAmbient && !realCapture.supported && (
                         <div className="mt-2 text-[13px] text-ink-faint">

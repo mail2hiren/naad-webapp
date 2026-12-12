@@ -5,6 +5,21 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-12
+
+The Clinical Whisperer is on the doctor's phone screen while recording, and its questions come from the AI again.
+
+### Added
+- Phones: while recording, the Whisperer's list sits right under "What Naad is hearing", with how many are covered, a tick for each one heard or done, the patient's answer under it, and a tap to tick a check by hand. (The full Whisperer card was below every tab on a phone.)
+
+### Fixed
+- `clinical-whisperer` asked Anthropic for a model name that does not exist (`claude-haiku-5`, HTTP 404), so every visit fell back to the standard list. It now uses `claude-haiku-5-5`, as `live-listen` does, and falls back to it if the optional `ANTHROPIC_MODEL` secret names a model that 404s. Needs the `clinical-whisperer` function redeployed.
+- The phone strip at the bottom keeps clear of the iPhone home bar.
+
+### Tests
+- `e2e/live-consult.spec.ts`: on a phone, the list shows under the live words with "2 of 5 covered", the heard answer, and a hand tick; it goes away at Stop.
+- `tests/functions/clinical-whisperer.test.ts`: the default model, and the one retry when a configured model 404s.
+
 ## [0.22.3] - 2026-12-12
 
 Live listening works on iPhones, and survives a dropped connection.

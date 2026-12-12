@@ -36,6 +36,47 @@ export function LiveTranscript({ status, turns, interim }: { status: LiveStatus;
   );
 }
 
+/** Phones only: the Whisperer's list right under the live words while recording,
+ * because on a phone the full Whisperer card sits below every tab. Tap an item to tick it. */
+export function WhisperList({ items, heard, ticked, aiActive, loading, onToggle }: {
+  items: string[];
+  heard: Record<string, Heard>;
+  ticked: Record<string, boolean>;
+  aiActive: boolean;
+  loading: boolean;
+  onToggle: (item: string) => void;
+}) {
+  if (!items.length && !loading) return null;
+  const covered = items.filter((it) => heard[it] || ticked[it]).length;
+  return (
+    <div className="lg:hidden mt-3 rounded-lg border border-line px-3 py-2" data-testid="phone-whisperer">
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <span className="text-[13px] font-semibold text-ink">
+          Clinical Whisperer <span className="font-normal text-ink-soft">· {loading ? 'reading the case…' : aiActive ? 'for this patient' : 'standard'}</span>
+        </span>
+        <span className="text-xs text-ink-soft" data-testid="phone-whisperer-count">{covered} of {items.length} covered</span>
+      </div>
+      <ul className="flex flex-col">
+        {items.map((it) => {
+          const done = !!(heard[it] || ticked[it]);
+          return (
+            <li key={it}>
+              <button type="button" onClick={() => onToggle(it)} aria-pressed={done} data-testid="phone-whisperer-item"
+                className="w-full min-h-11 text-left flex items-start gap-2 rounded-md px-1 py-1.5 text-sm hover:bg-hover">
+                <span aria-hidden="true" className={`shrink-0 ${done ? 'text-ok' : 'text-ink-soft'}`}>{done ? '✓' : '○'}</span>
+                <span>
+                  <span className={done ? 'text-ink-soft' : 'text-ink'}>{it}</span>
+                  {heard[it] && <span className="block text-ink-soft">Heard: {heard[it].answer}</span>}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /** Phones only: one quiet line at the bottom while recording; tap for the list. */
 export function WhisperStrip({ questions, heard, ticked, onStop }: {
   questions: string[];
@@ -50,7 +91,7 @@ export function WhisperStrip({ questions, heard, ticked, onStop }: {
   return (
     <>
     <div className="lg:hidden h-24" aria-hidden="true" />
-    <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3 pb-3" data-testid="whisper-strip">
+    <div className="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} data-testid="whisper-strip">
       {open && questions.length > 0 && (
         <Card className="!p-3 mb-2 max-h-[50vh] overflow-y-auto">
           <ul className="flex flex-col gap-1.5 text-sm">
