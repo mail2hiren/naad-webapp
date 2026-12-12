@@ -5,6 +5,14 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-12
+
+DigiYaan super admins can set a patient's app password by hand, for patients who can't get the reset email.
+
+### Added
+- Super admin console, hospital page: "Patient app logins" lists the patients who have a patient app login, with their email. Set password opens a box where the super admin types a new password (at least 8 characters) and saves it; it works from the patient's next sign-in.
+- `platform-admin` actions `list_patient_logins` and `set_patient_password`, for super admins only (hospital admins and other staff get 403). The password is used exactly as typed and is never stored, returned or written to the audit log; the audit log records who set a password for which patient. Needs the `platform-admin` function redeployed.
+
 ## [0.26.0] - 2026-12-12
 
 Patients can find their sign-in from the main sign-in screen.

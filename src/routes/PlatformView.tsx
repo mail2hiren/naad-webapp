@@ -288,7 +288,92 @@ function HospitalDetail({ orgId }: { orgId: string }) {
       <HospitalProfile hospital={data.hospital} onSaved={load} />
       <DepartmentsManager orgId={orgId} departments={data.departments} onChanged={load} />
       <StaffManager orgId={orgId} staff={data.staff} departments={data.departments} seatLimit={data.hospital.seat_limit} onChanged={load} />
+      <PatientLogins orgId={orgId} />
     </>
+  );
+}
+
+interface PatientLogin { id: string; name: string; mrn: string | null; email: string | null }
+
+/** Super admin only: patients with a patient app login, and a way to type a
+ * new password for one (the emailed reset can't reach demo addresses). The
+ * server checks the caller is a super admin; this screen only exists here. */
+function PatientLogins({ orgId }: { orgId: string }) {
+  const [rows, setRows] = useState<PatientLogin[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+
+  useEffect(() => {
+    platformCall<{ patients: PatientLogin[] }>('list_patient_logins', { orgId }).then((r) => setRows(r.patients), (e) => setError(e.message));
+  }, [orgId]);
+
+  function open(id: string | null) {
+    setOpenId(id); setPassword(''); setShow(false); setError(null); setDone(null);
+  }
+
+  async function save(e: FormEvent, p: PatientLogin) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      await platformCall('set_patient_password', { patientId: p.id, password });
+      setOpenId(null); setPassword('');
+      setDone(`New password set for ${p.name}. It works from their next sign-in.`);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="mb-6" data-testid="patient-logins">
+      <SectionHead title="Patient app logins" desc="Only DigiYaan super admins see this. Type a new password for a patient who can't get the reset email." />
+      {done && <p className="text-sm bg-ok-soft rounded-lg px-3 py-2 mb-3" role="status" data-testid="patient-password-set">{done}</p>}
+      {error && !openId && <p className="text-sm text-danger mb-3" role="alert">{error}</p>}
+      {rows === null && !error && <p className="text-ink-soft text-sm">Loading…</p>}
+      {rows?.length === 0 && <p className="text-ink-soft text-sm">No patient at this hospital has a patient app login.</p>}
+      <ul className="divide-y divide-line">
+        {rows?.map((p) => (
+          <li key={p.id} className="py-3" data-testid="patient-login-row">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
+              <div className="min-w-0">
+                <div className="font-semibold text-ink">{p.name}</div>
+                <div className="text-sm text-ink-soft break-all">{[p.email, p.mrn].filter(Boolean).join(' · ')}</div>
+              </div>
+              {openId !== p.id && <Btn variant="default" data-testid="patient-set-password" onClick={() => open(p.id)}>Set password</Btn>}
+            </div>
+            {openId === p.id && (
+              <form className="mt-3" onSubmit={(e) => void save(e, p)} data-testid="patient-password-form">
+                <label className="block">
+                  <span className="block text-[13px] font-semibold text-ink-soft mb-1.5">New password for {p.name}</span>
+                  <input
+                    data-testid="patient-new-password"
+                    type={show ? 'text' : 'password'}
+                    className={inputCls}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={72}
+                  />
+                </label>
+                <p className="text-[13px] text-ink-soft mt-1">At least 8 characters. Share it with the patient privately.</p>
+                {error && <p className="text-sm text-danger mt-2" role="alert">{error}</p>}
+                <div className="mt-2 flex gap-2 flex-wrap">
+                  <Btn type="submit" variant="primary" disabled={busy || password.length < 8} data-testid="patient-save-password">{busy ? 'Saving…' : 'Save password'}</Btn>
+                  <Btn type="button" variant="ghost" onClick={() => setShow((v) => !v)}>{show ? 'Hide' : 'Show'}</Btn>
+                  <Btn type="button" variant="ghost" onClick={() => open(null)}>Cancel</Btn>
+                </div>
+              </form>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -361,7 +446,7 @@ function ActivityLog() {
   }, []);
   const label: Record<string, string> = {
     create_hospital: 'Added hospital', update_hospital: 'Edited hospital', add_department: 'Added department', update_department: 'Edited department',
-    add_staff: 'Added staff', deactivate_staff: 'Deactivated staff', reactivate_staff: 'Reactivated staff', reset_password: 'Reset password',
+    add_staff: 'Added staff', deactivate_staff: 'Deactivated staff', reactivate_staff: 'Reactivated staff', reset_password: 'Reset password', set_patient_password: 'Set patient password',
   };
   return (
     <>

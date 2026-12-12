@@ -113,3 +113,32 @@ test('forgot password shows the same neutral message for any email', async ({ pa
   await page.getByTestId('send-reset').click();
   await expect(page.getByTestId('reset-sent')).toContainText('If that email has a Naad login');
 });
+
+test('a super admin types a new password for a patient, who then signs in to the patient app with it', async ({ page }) => {
+  await platformSignIn(page, 'owner@digiyaan.demo');
+  await expect(page.getByRole('heading', { name: 'Hospitals' })).toBeVisible();
+  await spaGoto(page, '/platform?hospital=org1');
+  const card = page.getByTestId('patient-logins');
+  const row = card.getByTestId('patient-login-row').filter({ hasText: 'deepak@digiyaan.demo' });
+  await row.getByTestId('patient-set-password').click();
+  await row.getByTestId('patient-new-password').fill('short');
+  await expect(row.getByTestId('patient-save-password')).toBeDisabled();
+  await row.getByTestId('patient-new-password').fill('NewPatientPass9');
+  await row.getByTestId('patient-save-password').click();
+  await expect(card.getByTestId('patient-password-set')).toContainText('Deepak Rane');
+
+  await spaGoto(page, '/patient');
+  await page.getByTestId('patient-login-email').fill('deepak@digiyaan.demo');
+  await page.getByTestId('patient-login-password').fill('NewPatientPass9');
+  await page.getByTestId('patient-login-submit').click();
+  await expect(page.getByRole('button', { name: /Reports/ }).first()).toBeVisible();
+});
+
+test('a hospital admin does not see patient app logins', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByTestId('login-role').selectOption('admin');
+  await page.getByTestId('login-email').fill('raj@digiyaan.demo');
+  await page.getByTestId('login-password').fill('pass1234');
+  await page.getByTestId('login-submit').click();
+  await expect(page.getByTestId('patient-logins')).toHaveCount(0);
+});
