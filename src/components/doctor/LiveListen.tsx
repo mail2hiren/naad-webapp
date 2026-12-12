@@ -9,7 +9,11 @@ import type { Turn } from '../../../supabase/functions/ambient-facts/facts.ts';
 
 const WHO: Record<string, string> = { clinician: 'You', patient: 'Patient', attendant: 'Attendant', unknown: 'Voice' };
 
-export function LiveTranscript({ status, turns, interim }: { status: LiveStatus; turns: Turn[]; interim: string }) {
+export function LiveTranscript({ status, turns, interim, madeFrom = 'note' }: {
+  status: LiveStatus; turns: Turn[]; interim: string;
+  /** What the full recording becomes when you stop: the doctor's note, or reception's intake. */
+  madeFrom?: string;
+}) {
   if (status === 'off' && !turns.length) return null;
   const recent = turns.slice(-6);
   return (
@@ -20,7 +24,7 @@ export function LiveTranscript({ status, turns, interim }: { status: LiveStatus;
         {status === 'connecting' && <Pill>Connecting</Pill>}
       </div>
       {status === 'unavailable' && (
-        <p className="text-sm text-ink-soft" role="status">Live view is not available right now. The note is still made from the full recording.</p>
+        <p className="text-sm text-ink-soft" role="status">Live view is not available right now. The {madeFrom} is still made from the full recording.</p>
       )}
       <div role="log" aria-label="Live conversation" className="flex flex-col gap-1 text-sm">
         {recent.map((t, i) => (
@@ -31,7 +35,7 @@ export function LiveTranscript({ status, turns, interim }: { status: LiveStatus;
         {interim && <p className="text-ink-soft italic">{interim}…</p>}
         {!recent.length && !interim && status !== 'unavailable' && <p className="text-ink-soft">Listening…</p>}
       </div>
-      {turns.length > 0 && <p className="mt-1 text-xs text-ink-soft">Provisional. The final note is checked against the full recording when you stop.</p>}
+      {turns.length > 0 && <p className="mt-1 text-xs text-ink-soft">Provisional. The final {madeFrom} is checked against the full recording when you stop.</p>}
     </div>
   );
 }
