@@ -49,20 +49,37 @@ const result = (words: { w: string; spk: number }[]) => JSON.stringify({
   channel: { alternatives: [{ transcript: words.map((x) => x.w).join(' '), words: words.map((x) => ({ word: x.w, punctuated_word: x.w, speaker: x.spk })) }] },
 });
 
-async function login(page: Page) {
-  await page.goto('/login');
-  await page.getByTestId('login-role').selectOption('surgeon');
-  await page.getByTestId('login-email').fill('sagar@digiyaan.demo');
+async function login(page: Page, role: string, email: string) {
+  if (!page.url().endsWith('/login')) await page.goto('/login');
+  await page.getByTestId('login-role').selectOption(role);
+  await page.getByTestId('login-email').fill(email);
   await page.getByTestId('login-password').fill('pass1234');
   await page.getByTestId('login-submit').click();
+}
+
+/** A new walk-in, so the doctor sees a chart with no visit open yet and the Start recording button. */
+async function openFreshChart(page: Page, name: string) {
+  await login(page, 'receptionist', 'sunita@digiyaan.demo');
+  await expect(page).toHaveURL(/\/reception$/);
+  await page.getByTestId('nav-reception-walk-in').click();
+  await page.getByTestId('intake-name').fill(name);
+  await page.getByTestId('intake-age').fill('52');
+  await page.getByTestId('intake-phone').fill('90099011225');
+  await page.getByTestId('intake-complaint').fill('Knee pain on stairs');
+  await page.getByTestId('register-patient').click();
+  await expect(page.getByText('Patient registered and sent to queue')).toBeVisible();
+  await page.getByTestId('sign-out').click();
+  await expect(page).toHaveURL(/\/login$/);
+  await login(page, 'surgeon', 'sagar@digiyaan.demo');
   await expect(page).toHaveURL(/\/doctor$/);
+  const row = page.locator('div', { hasText: name }).filter({ has: page.getByTestId('open-chart') }).last();
+  await row.getByTestId('open-chart').click();
 }
 
 test('streams 16 kHz PCM to the live service, shows the words, and reconnects after a drop', async ({ page }) => {
   const passes = await stubPass(page);
   const sockets = await stubSpeech(page);
-  await login(page);
-  await page.getByTestId('open-chart').first().click();
+  await openFreshChart(page, 'Live Stream Patient');
   await page.getByTestId('start-dictation').click();
 
   // One pass, one socket, in the PCM format.
@@ -104,8 +121,7 @@ test('a refused pass leaves recording working and says live view is unavailable'
     await route.fulfill({ status: 502, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ error: 'Live listening is not available right now.' }) });
   });
   const sockets = await stubSpeech(page);
-  await login(page);
-  await page.getByTestId('open-chart').first().click();
+  await openFreshChart(page, 'Live Refused Patient');
   await page.getByTestId('start-dictation').click();
   await expect(page.getByTestId('live-transcript')).toContainText('Live view is not available right now');
   await expect(page.getByTestId('stop-dictation')).toBeVisible(); // still recording
