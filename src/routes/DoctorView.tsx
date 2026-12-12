@@ -17,7 +17,7 @@ import { blankSessionForm, mergeProgramme, sessionFormHasContent, sessionFromFac
 import { AmbientOrb, Btn, BulletList, BulletListEditor, Card, Collapsible, Field, Modal, Pill, Tabs, inputCls } from '../components/ui';
 import { ClinicalAssistantSidebar, useWhispererPrompts } from './doctor/ClinicalAssistantSidebar';
 import { useLiveListen, isQuestion } from '../hooks/useLiveListen';
-import { LiveTranscript, NotAskedCard, WhisperStrip } from '../components/doctor/LiveListen';
+import { LiveTranscript, NotAskedCard, WhisperNext, WhisperStrip } from '../components/doctor/LiveListen';
 import { MyDay } from '../components/doctor/MyDay';
 import { PatientSnapshot } from '../components/doctor/PatientSnapshot';
 import { OrdersPanel } from '../components/doctor/OrdersPanel';
@@ -185,6 +185,9 @@ export default function DoctorView() {
   const therapyFormRef = useRef<SessionForm>(blankSessionForm());
   const [notAskedOpen, setNotAskedOpen] = useState(false);
   const [skipped, setSkipped] = useState<Record<string, boolean>>({});
+  /** Whisperer items the doctor put off with "Later" on the phone: they go to the back. */
+  const [whisperLater, setWhisperLater] = useState<string[]>([]);
+  const putWhisperLater = (item: string) => setWhisperLater((prev) => [...prev.filter((x) => x !== item), item]);
   /** Recorded parts of this visit so far: a continued recording adds to the note instead of replacing it. */
   const segmentsRef = useRef(0);
   const whisperQuestions = whisperPrompts.items.filter(isQuestion);
@@ -403,6 +406,7 @@ export default function DoctorView() {
     setChecklistAnswers({});
     setNotAskedOpen(false);
     setSkipped({});
+    setWhisperLater([]);
     segmentsRef.current = 0;
     setDictationPaused(false);
     setQualityGateOpen(false);
@@ -979,6 +983,12 @@ export default function DoctorView() {
 
                       <LiveTranscript status={live.status} turns={live.turns} interim={live.interim} />
 
+                      {!dictationPaused && (scriptedAmbient || realCapture.status === 'recording') && (
+                        <WhisperNext items={whisperPrompts.items} heard={live.heard} asked={live.asked} ticked={checklistAnswers}
+                          later={whisperLater} aiActive={whisperPrompts.aiActive} loading={whisperPrompts.loading}
+                          onToggle={toggleChecklist} onLater={putWhisperLater} />
+                      )}
+
                       {!scriptedAmbient && !realCapture.supported && (
                         <div className="mt-2 text-[13px] text-ink-faint">
                           Voice capture isn't supported in this browser — use typed dictation below instead.
@@ -1336,7 +1346,7 @@ export default function DoctorView() {
       )}
 
       {encounter && !dictationPaused && (scriptedAmbient || realCapture.status === 'recording') && (
-        <WhisperStrip questions={whisperQuestions} heard={live.heard} ticked={checklistAnswers} onStop={() => { void handleStopDictation(); }} />
+        <WhisperStrip questions={whisperQuestions} heard={live.heard} asked={live.asked} ticked={checklistAnswers} later={whisperLater} onStop={() => { void handleStopDictation(); }} />
       )}
 
       {leftOutOpen && (

@@ -87,10 +87,10 @@ export const demoClaudeFetch = (async (_url: string, init?: RequestInit) => Resp
  */
 const DEMO_ANSWERS: { question: RegExp; asked: RegExp; answer: string }[] = [
   { question: /stiff/i, asked: /akdan/i, answer: 'yes, about 30 minutes in the morning' },
-  { question: /giving-way|locking|lock/i, asked: /lock hota/i, answer: 'no, never' },
+  { question: /giving-way|give way|locking|lock/i, asked: /lock hota/i, answer: 'no, never' },
   { question: /radiat|travel|leg/i, asked: /pair mein|neeche jata/i, answer: 'pain travels down the leg' },
   { question: /movement|motions/i, asked: /kaunsi movement/i, answer: 'full bending and squatting' },
-  { question: /sitting or walking|pain triggers/i, asked: /baithne se/i, answer: 'worse after long sitting, better walking' },
+  { question: /sitting or walking|sit or when you walk|pain triggers/i, asked: /baithne se/i, answer: 'worse after long sitting, better walking' },
 ];
 export function demoWhisper(questions: string[], turns: { speaker: string; text: string }[]) {
   return questions.map((q, index) => {
