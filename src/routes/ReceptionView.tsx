@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { useClinic } from '../context/ClinicContext';
 import { useAmbientIntake } from '../hooks/useAmbientIntake';
 import { useRealAmbientCapture, type ExtractResult } from '../hooks/useRealAmbientCapture';
+import { useLiveListen } from '../hooks/useLiveListen';
+import { LiveTranscript } from '../components/doctor/LiveListen';
 import { AmbientOrb, Card, Btn, Pill, SectionHead, Field, inputCls, Modal } from '../components/ui';
 import Shell from '../components/Shell';
 import { useSection } from '../lib/nav';
@@ -33,6 +35,9 @@ import { clinicNow, clinicToday, dayKey, nextToken, onDay } from '../lib/schedul
  * attachDocFromFile/attachDoc below) -- this array only mirrors it locally
  * so the preview cards render without waiting on a realtime round-trip. */
 interface DraftDoc { id: string; label: DocumentLabel; fileName: string }
+
+/** Reception has no planned questions to tick off; one stable empty list. */
+const NO_QUESTIONS: string[] = [];
 
 function newId(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -125,7 +130,22 @@ export default function ReceptionView() {
   // resolve (and trigger the resulting re-render) before `.start()`/`.stop()`
   // are called from a click that needs the real value -- see the sequencing
   // note in startRealAmbientIntake/stopRealAmbientIntake below.
-  const realCapture = useRealAmbientCapture({ stage: 'reception', patientId: walkInPatientId, encounterId: null });
+  // Live words on screen while reception listens: the same live stream the doctor
+  // sees, sharing the recorder's microphone (iPhones cut a stream when the mic is
+  // opened twice). The intake itself is still made from the full recording at stop.
+  const liveAttachRef = useRef<(s: MediaStream) => void>(() => {});
+  const liveDetachRef = useRef<() => void>(() => {});
+  const realCapture = useRealAmbientCapture({
+    stage: 'reception', patientId: walkInPatientId, encounterId: null,
+    onStream: (stream) => { if (stream) liveAttachRef.current(stream); else liveDetachRef.current(); },
+  });
+  const live = useLiveListen({ stage: 'reception', patientId: walkInPatientId }, NO_QUESTIONS);
+  const { attach: liveAttach, detach: liveDetach } = live;
+  useEffect(() => {
+    // The walk-in's id is read from the ref: the row may have been created in this same click.
+    liveAttachRef.current = (stream) => { void liveAttach(stream, walkInPatientIdRef.current); };
+    liveDetachRef.current = () => { void liveDetach(); };
+  }, [liveAttach, liveDetach]);
   const [typedIntakeText, setTypedIntakeText] = useState('');
   const [showTypedIntake, setShowTypedIntake] = useState(false);
 
@@ -381,7 +401,7 @@ export default function ReceptionView() {
     try {
       clearScriptedTimeouts();
       intake.setIsRecording(false);
-      if (!scriptedAmbient) realCapture.pause(); // real mic stops capturing while intake is paused
+      if (!scriptedAmbient) { realCapture.pause(); live.pause(); } // real mic stops capturing, and live words stop, while intake is paused
       setWalkInPaused(true);
       const patientId = await ensureWalkInPatientId();
       await supabase.from('patients').update({
@@ -398,7 +418,7 @@ export default function ReceptionView() {
     setWalkInPaused(false);
     setWalkInPauseOpen(false);
     intake.setIsRecording(true);
-    if (!scriptedAmbient) realCapture.resume();
+    if (!scriptedAmbient) { realCapture.resume(); live.resume(); }
     const patientId = walkInPatientIdRef.current;
     if (patientId) {
       await supabase.from('patients').update({
@@ -719,6 +739,12 @@ export default function ReceptionView() {
             </Btn>
           )}
         </div>
+
+        {!scriptedAmbient && (
+          <div className="mx-auto w-full max-w-xl text-left">
+            <LiveTranscript status={live.status} turns={live.turns} interim={live.interim} madeFrom="intake" />
+          </div>
+        )}
 
         {!scriptedAmbient && !realCapture.supported && (
           <div className="mt-2 text-center text-[13px] text-ink-faint">

@@ -31,6 +31,8 @@ export function whisperQueue(items: string[], later: string[]) {
 const CHECK_EVERY_MS = 10_000;
 /** Times a dropped live connection is reopened during one recording. */
 const MAX_RECONNECTS = 5;
+/** How often a paused stream is told to stay open (the service closes after about 10 s of silence). */
+const KEEP_ALIVE_MS = 5000;
 
 type Ctx = { stage: 'consult' | 'physio' | 'reception'; patientId: string | null };
 
@@ -47,6 +49,9 @@ export function useLiveListen(ctx: Ctx, questions: string[]) {
   const pcmRef = useRef<PcmTap | null>(null);
   /** True from attach until detach: a closed socket in between is a drop, not an end. */
   const activeRef = useRef(false);
+  /** Paused (reception's Pause Intake): no audio is sent, and the stream is kept open with KeepAlive. */
+  const pausedRef = useRef(false);
+  const keepAliveRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const firstVoice = useRef<number | null>(null);
   const startedAt = useRef<number | null>(null);
@@ -164,10 +169,13 @@ export function useLiveListen(ctx: Ctx, questions: string[]) {
   }, []);
 
   /** Real microphone: open the live stream on the recorder's own stream. */
-  const attach = useCallback(async (stream: MediaStream) => {
+  const attach = useCallback(async (stream: MediaStream, patientId?: string | null) => {
+    // A caller that has just created the patient passes its id here, before the re-render that would carry it.
+    if (patientId) ctxRef.current = { ...ctxRef.current, patientId };
     const c = ctxRef.current;
     if (!c.patientId) return;
     activeRef.current = true;
+    pausedRef.current = false;
     setStatus('connecting');
     // Start the audio tap first, while the tap that started recording is still recent
     // (iPhones only let audio start close to a tap). Chunks before the socket opens are dropped.
@@ -175,7 +183,7 @@ export function useLiveListen(ctx: Ctx, questions: string[]) {
     try {
       pcm = await startPcm(stream, (chunk) => {
         const ws = wsRef.current;
-        if (ws && ws.readyState === WebSocket.OPEN) ws.send(chunk);
+        if (ws && ws.readyState === WebSocket.OPEN && !pausedRef.current) ws.send(chunk);
       });
     } catch { activeRef.current = false; setStatus('unavailable'); return; }
     if (!activeRef.current) { pcm.stop(); return; } // stopped while starting
@@ -232,9 +240,30 @@ export function useLiveListen(ctx: Ctx, questions: string[]) {
     }, everyMs);
   }, [addWords, keepAwake]);
 
+  /** Hold the live stream without ending it: nothing said while paused is sent. */
+  const pause = useCallback(() => {
+    if (!activeRef.current || pausedRef.current) return;
+    pausedRef.current = true;
+    setInterim('');
+    // The speech service closes a silent stream after about ten seconds; KeepAlive holds it open.
+    keepAliveRef.current = setInterval(() => {
+      const ws = wsRef.current;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        try { ws.send(JSON.stringify({ type: 'KeepAlive' })); } catch { /* a drop reconnects */ }
+      }
+    }, KEEP_ALIVE_MS);
+  }, []);
+
+  const resume = useCallback(() => {
+    pausedRef.current = false;
+    if (keepAliveRef.current) { clearInterval(keepAliveRef.current); keepAliveRef.current = null; }
+  }, []);
+
   /** Stop listening (the recording itself is stopped by the recorder). Returns once the last check is in. */
   const detach = useCallback(async (finalTurns?: Turn[]) => {
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+    if (keepAliveRef.current) { clearInterval(keepAliveRef.current); keepAliveRef.current = null; }
+    pausedRef.current = false;
     activeRef.current = false;
     const pcm = pcmRef.current; pcmRef.current = null;
     pcm?.stop();
@@ -261,7 +290,10 @@ export function useLiveListen(ctx: Ctx, questions: string[]) {
     setAsked((prev) => ({ ...prev, [q]: on }));
   }, []);
 
-  useEffect(() => () => { if (timerRef.current) clearInterval(timerRef.current); }, []);
+  useEffect(() => () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    if (keepAliveRef.current) clearInterval(keepAliveRef.current);
+  }, []);
 
-  return { status, turns, interim, heard, asked, attach, simulate, detach, markAsked };
+  return { status, turns, interim, heard, asked, attach, simulate, pause, resume, detach, markAsked };
 }

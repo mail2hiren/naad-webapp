@@ -23,6 +23,17 @@ The Clinical Whisperer is on the doctor's phone screen while recording, one whol
 - `e2e/live-consult.spec.ts`: on a phone, the card shows the next whole question, moves on when it is asked, Later puts it at the back, See all shows the heard answers, and it goes away at Stop.
 - `tests/functions/clinical-whisperer.test.ts`: the default model, and the one retry when a configured model 404s.
 
+## [0.23.0] - 2026-12-12
+
+Reception sees the conversation live during a walk-in.
+
+### Added
+- The receptionist's walk-in screen shows "What Naad is hearing" while Ambient AI Registration records: the same live stream the doctor sees, on the recorder's microphone, in the iPhone-safe PCM format. The intake is still made from the full recording at stop.
+- Pause Intake also pauses live listening: no audio is sent while paused, and the stream is held open with KeepAlive so Resume carries on without a new pass.
+
+### Tests
+- `e2e/real-ambient-live.spec.ts`: a reception walk-in gets a reception pass for the new walk-in, shows words with who said them, sends no audio while paused, resumes on the same stream, and closes it on stop.
+
 ## [0.22.3] - 2026-12-12
 
 Live listening works on iPhones, and survives a dropped connection.
