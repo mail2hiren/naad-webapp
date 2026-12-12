@@ -7,17 +7,20 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [0.24.0] - 2026-12-12
 
-The Clinical Whisperer is on the doctor's phone screen while recording, and its questions come from the AI again.
+The Clinical Whisperer is on the doctor's phone screen while recording, one whole question at a time, and its questions come from the AI again.
 
 ### Added
-- Phones: while recording, the Whisperer's list sits right under "What Naad is hearing", with how many are covered, a tick for each one heard or done, the patient's answer under it, and a tap to tick a check by hand. (The full Whisperer card was below every tab on a phone.)
+- Phones: while recording, a Whisperer card sits right under "What Naad is hearing". It shows one whole question to ask ("Ask next"), then the checks ("Check next"). Once the question is heard as asked, or the doctor taps Asked, the next one comes up. Later puts one at the back. It shows the last answer heard and "2 of 5 covered", and See all lists every item with the patient's answers. (The full Whisperer card was below every tab on a phone, and the bottom strip cut the question short.)
+
+### Changed
+- The Whisperer's items are whole sentences the doctor can use as written: questions to say to the patient ("Does the pain travel down into your leg?") and checks that start with a verb ("Check the joint space and alignment on the X-ray."). This covers the standard lists and the AI's instructions in `clinical-whisperer`.
+- The phone strip at the bottom shows the whole next question, counts a question heard as asked, and keeps clear of the iPhone home bar.
 
 ### Fixed
 - `clinical-whisperer` asked Anthropic for a model name that does not exist (`claude-haiku-5`, HTTP 404), so every visit fell back to the standard list. It now uses `claude-haiku-5-5`, as `live-listen` does, and falls back to it if the optional `ANTHROPIC_MODEL` secret names a model that 404s. Needs the `clinical-whisperer` function redeployed.
-- The phone strip at the bottom keeps clear of the iPhone home bar.
 
 ### Tests
-- `e2e/live-consult.spec.ts`: on a phone, the list shows under the live words with "2 of 5 covered", the heard answer, and a hand tick; it goes away at Stop.
+- `e2e/live-consult.spec.ts`: on a phone, the card shows the next whole question, moves on when it is asked, Later puts it at the back, See all shows the heard answers, and it goes away at Stop.
 - `tests/functions/clinical-whisperer.test.ts`: the default model, and the one retry when a configured model 404s.
 
 ## [0.22.3] - 2026-12-12

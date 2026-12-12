@@ -14,25 +14,26 @@ import type { ClinicalNote, JointAlignment, JointAssessmentEntry, PatientRow, Re
  * SOAP note, so they autosave exactly like everything else on the chart.
  */
 const CHECKLISTS: Record<Specialty, string[]> = {
+  // Whole sentences the doctor can say or do as written: questions end in "?".
   Orthopedics: [
-    'Radiation of pain — does it travel down the leg?',
-    'Joint stability — any giving-way or locking?',
-    'Morning stiffness — how long does it last?',
-    'Joint space alignment on imaging',
-    'Radiating nerve signs',
+    'Does the pain travel down into your leg?',
+    'Does the joint ever give way or lock?',
+    'Is the joint stiff in the morning, and for how long?',
+    'Check the joint space and alignment on the X-ray.',
+    'Check for numbness, tingling or weakness below the joint.',
   ],
   Physiotherapy: [
-    'Functional movement boundaries — which motions are limited?',
-    'Pain triggers — worse sitting or walking?',
-    'Mechanical load-bearing limits',
-    'Weekly exercise progression plan reviewed',
+    'Which movements are hard or painful for you right now?',
+    'Is the pain worse when you sit or when you walk?',
+    'Check how much weight the joint can take before it hurts.',
+    'Review the weekly exercise plan and how far they have got.',
   ],
   'Critical Care': [
-    'Oxygen saturation drops — at rest or on exertion?',
-    'Chronic history — diabetes, cardiac, respiratory?',
-    'High-risk vitals — BP / HR / RR trend',
-    'Oxygen volatility tracking',
-    'Comorbid threats reviewed',
+    'Do you get breathless at rest, or only when you move about?',
+    'Do you have diabetes, a heart condition or a breathing problem?',
+    'Check the trend in blood pressure, heart rate and breathing rate.',
+    'Watch how the oxygen level changes through the visit.',
+    'Review other conditions that raise the risk.',
   ],
 };
 

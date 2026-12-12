@@ -4,7 +4,7 @@
 
 import { useState } from 'react';
 import { Btn, Card, Pill } from '../ui';
-import type { LiveStatus, Heard } from '../../hooks/useLiveListen';
+import { isQuestion, whisperQueue, type LiveStatus, type Heard } from '../../hooks/useLiveListen';
 import type { Turn } from '../../../supabase/functions/ambient-facts/facts.ts';
 
 const WHO: Record<string, string> = { clinician: 'You', patient: 'Patient', attendant: 'Attendant', unknown: 'Voice' };
@@ -36,58 +36,94 @@ export function LiveTranscript({ status, turns, interim }: { status: LiveStatus;
   );
 }
 
-/** Phones only: the Whisperer's list right under the live words while recording,
- * because on a phone the full Whisperer card sits below every tab. Tap an item to tick it. */
-export function WhisperList({ items, heard, ticked, aiActive, loading, onToggle }: {
+/** Phones only, right under the live words while recording (on a phone the full
+ * Whisperer card sits below every tab): one whole question at a time. Once it is
+ * heard as asked, or the doctor taps Asked, the next one comes up. "See all" lists
+ * what is covered, with the patient's answers. */
+export function WhisperNext({ items, heard, asked, ticked, later, aiActive, loading, onToggle, onLater }: {
   items: string[];
   heard: Record<string, Heard>;
+  asked: Record<string, boolean>;
   ticked: Record<string, boolean>;
+  later: string[];
   aiActive: boolean;
   loading: boolean;
   onToggle: (item: string) => void;
+  onLater: (item: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
   if (!items.length && !loading) return null;
-  const covered = items.filter((it) => heard[it] || ticked[it]).length;
+  const done = (it: string) => !!(heard[it] || asked[it] || ticked[it]);
+  const queue = whisperQueue(items, later);
+  const next = queue.find((it) => !done(it));
+  const covered = items.filter(done).length;
+  const lastHeard = [...queue].reverse().find((it) => heard[it]);
   return (
-    <div className="lg:hidden mt-3 rounded-lg border border-line px-3 py-2" data-testid="phone-whisperer">
-      <div className="flex items-center justify-between gap-2 mb-1">
+    <div className="lg:hidden mt-3 rounded-lg border border-line px-3 py-2.5" data-testid="phone-whisperer">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-semibold text-ink">
           Clinical Whisperer <span className="font-normal text-ink-soft">· {loading ? 'reading the case…' : aiActive ? 'for this patient' : 'standard'}</span>
         </span>
         <span className="text-xs text-ink-soft" data-testid="phone-whisperer-count">{covered} of {items.length} covered</span>
       </div>
-      <ul className="flex flex-col">
-        {items.map((it) => {
-          const done = !!(heard[it] || ticked[it]);
-          return (
+      {next ? (
+        <div className="mt-2" data-testid="phone-whisperer-next" aria-live="polite">
+          <span className="block text-xs font-semibold text-accent-ink">{isQuestion(next) ? 'Ask next' : 'Check next'}</span>
+          <p className="text-base font-semibold text-ink leading-snug">{next}</p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={() => onToggle(next)} data-testid="phone-whisperer-done"
+              className="min-h-11 rounded-lg border border-line-strong px-4 text-sm font-semibold text-ink hover:bg-hover">
+              {isQuestion(next) ? 'Asked' : 'Done'}
+            </button>
+            <button type="button" onClick={() => onLater(next)} data-testid="phone-whisperer-later"
+              className="min-h-11 rounded-lg px-4 text-sm text-ink-soft hover:bg-hover">Later</button>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-2 text-sm font-semibold text-ok" data-testid="phone-whisperer-next">All covered.</p>
+      )}
+      {lastHeard && (
+        <p className="mt-2 text-sm text-ink-soft" data-testid="phone-whisperer-last">
+          Last answer: {heard[lastHeard].answer}
+        </p>
+      )}
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="phone-whisperer-all"
+        className="mt-1 min-h-11 text-sm text-accent-ink underline underline-offset-2">
+        {open ? 'Hide the list' : `See all (${covered} covered, ${items.length - covered} to go)`}
+      </button>
+      {open && (
+        <ul className="flex flex-col">
+          {queue.map((it) => (
             <li key={it}>
-              <button type="button" onClick={() => onToggle(it)} aria-pressed={done} data-testid="phone-whisperer-item"
+              <button type="button" onClick={() => onToggle(it)} aria-pressed={done(it)} data-testid="phone-whisperer-item"
                 className="w-full min-h-11 text-left flex items-start gap-2 rounded-md px-1 py-1.5 text-sm hover:bg-hover">
-                <span aria-hidden="true" className={`shrink-0 ${done ? 'text-ok' : 'text-ink-soft'}`}>{done ? '✓' : '○'}</span>
+                <span aria-hidden="true" className={`shrink-0 ${done(it) ? 'text-ok' : 'text-ink-soft'}`}>{done(it) ? '✓' : '○'}</span>
                 <span>
-                  <span className={done ? 'text-ink-soft' : 'text-ink'}>{it}</span>
+                  <span className={done(it) ? 'text-ink-soft' : 'text-ink'}>{it}</span>
                   {heard[it] && <span className="block text-ink-soft">Heard: {heard[it].answer}</span>}
                 </span>
               </button>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
 /** Phones only: one quiet line at the bottom while recording; tap for the list. */
-export function WhisperStrip({ questions, heard, ticked, onStop }: {
+export function WhisperStrip({ questions, heard, asked, ticked, later, onStop }: {
   questions: string[];
   heard: Record<string, Heard>;
+  asked: Record<string, boolean>;
   ticked: Record<string, boolean>;
+  later: string[];
   /** Stop from the bottom of the screen, without scrolling back up. */
   onStop: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const done = questions.filter((q) => heard[q] || ticked[q]);
-  const next = questions.find((q) => !heard[q] && !ticked[q]);
+  const done = questions.filter((q) => heard[q] || asked[q] || ticked[q]);
+  const next = whisperQueue(questions, later).find((q) => !heard[q] && !asked[q] && !ticked[q]);
   return (
     <>
     <div className="lg:hidden h-24" aria-hidden="true" />
@@ -97,7 +133,7 @@ export function WhisperStrip({ questions, heard, ticked, onStop }: {
           <ul className="flex flex-col gap-1.5 text-sm">
             {questions.map((q) => (
               <li key={q} className="flex gap-2">
-                <span aria-hidden="true" className={heard[q] || ticked[q] ? 'text-ok' : 'text-ink-soft'}>{heard[q] || ticked[q] ? '✓' : '○'}</span>
+                <span aria-hidden="true" className={heard[q] || asked[q] || ticked[q] ? 'text-ok' : 'text-ink-soft'}>{heard[q] || asked[q] || ticked[q] ? '✓' : '○'}</span>
                 <span>
                   <span className="text-ink">{q}</span>
                   {heard[q] && <span className="block text-ink-soft">Heard: {heard[q].answer}</span>}
@@ -113,7 +149,7 @@ export function WhisperStrip({ questions, heard, ticked, onStop }: {
           <span className="block text-xs font-semibold text-accent-ink">
             {questions.length ? `Whisperer · ${done.length} of ${questions.length} asked` : 'Naad is listening'}
           </span>
-          <span className="block text-sm text-ink truncate">{questions.length ? (next ? `Next: ${next}` : 'All questions covered') : 'Speak normally'}</span>
+          <span className="block text-sm text-ink">{questions.length ? (next ? `Next: ${next}` : 'All questions covered') : 'Speak normally'}</span>
         </button>
         <button type="button" onClick={onStop} data-testid="whisper-strip-stop"
           className="shrink-0 min-h-12 min-w-16 rounded-lg px-3 text-sm font-bold text-gate hover:bg-hover">Stop</button>

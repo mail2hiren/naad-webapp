@@ -35,8 +35,8 @@ test('words appear live, questions tick themselves, and the missing one is shown
   await page.getByTestId('stop-dictation').click();
   await page.getByRole('button', { name: 'Close' }).click();
   const card = page.getByTestId('not-asked');
-  await expect(card).toContainText('Radiation of pain');
-  await expect(card).not.toContainText('Morning stiffness');
+  await expect(card).toContainText('Does the pain travel down into your leg?');
+  await expect(card).not.toContainText('stiff in the morning');
 
   // Continue recording: same visit, the card goes away while listening.
   await card.getByTestId('not-asked-continue').click();
@@ -54,7 +54,7 @@ test('on a phone, the Whisperer is one line at the bottom while recording', asyn
   await startVisit(page);
   const strip = page.getByTestId('whisper-strip');
   await expect(strip).toContainText('2 of 3 asked');
-  await expect(strip).toContainText('Next: Radiation of pain');
+  await expect(strip).toContainText('Next: Does the pain travel down into your leg?');
   await strip.getByTestId('whisper-strip-toggle').click();
   await expect(strip).toContainText('Heard: yes, about 30 minutes in the morning');
   await strip.getByTestId('whisper-strip-stop').click();
@@ -62,19 +62,32 @@ test('on a phone, the Whisperer is one line at the bottom while recording', asyn
   await expect(page.getByText('Check the AI draft before you sign')).toBeVisible();
 });
 
-test('on a phone, the Whisperer list shows under the live words, with what is covered, and can be ticked', async ({ page }) => {
+test('on a phone, the Whisperer shows one whole question at a time under the live words, and moves on once it is asked', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await startVisit(page);
-  const list = page.getByTestId('phone-whisperer');
-  await expect(list).toBeVisible();
-  await expect(list).toContainText('Radiation of pain');
-  await expect(list).toContainText('Joint space alignment on imaging');
+  const card = page.getByTestId('phone-whisperer');
+  const next = page.getByTestId('phone-whisperer-next');
+  await expect(card).toBeVisible();
+  // The two questions the doctor asks in the demo are heard, so the third comes up, whole.
   await expect(page.getByTestId('phone-whisperer-count')).toHaveText('2 of 5 covered');
-  await expect(list).toContainText('Heard: yes, about 30 minutes in the morning');
+  await expect(next).toContainText('Ask next');
+  await expect(next).toContainText('Does the pain travel down into your leg?');
+  await expect(page.getByTestId('phone-whisperer-last')).toContainText('Last answer:');
 
-  // A check the AI can't hear, ticked by hand.
-  await list.getByTestId('phone-whisperer-item').filter({ hasText: 'Joint space alignment on imaging' }).click();
+  // Asked by hand: the next item comes up (a check, once the questions are done).
+  await page.getByTestId('phone-whisperer-done').click();
   await expect(page.getByTestId('phone-whisperer-count')).toHaveText('3 of 5 covered');
+  await expect(next).toContainText('Check next');
+  await expect(next).toContainText('Check the joint space and alignment on the X-ray.');
+
+  // Later puts it at the back.
+  await page.getByTestId('phone-whisperer-later').click();
+  await expect(next).toContainText('Check for numbness, tingling or weakness below the joint.');
+
+  // See all: what is covered, with the patient's answers.
+  await page.getByTestId('phone-whisperer-all').click();
+  await expect(card).toContainText('Heard: yes, about 30 minutes in the morning');
+  await expect(card.getByTestId('phone-whisperer-item')).toHaveCount(5);
 
   await page.getByTestId('whisper-strip-stop').click();
   await expect(page.getByTestId('phone-whisperer')).toHaveCount(0);

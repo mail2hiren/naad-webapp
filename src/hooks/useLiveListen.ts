@@ -21,6 +21,13 @@ export interface Heard { answer: string; quote: string }
 /** Only real questions are "asked"; items like "joint space on imaging" are checks, not questions. */
 export const isQuestion = (item: string) => item.includes('?');
 
+/** The order the Whisperer works through: questions first, then checks;
+ * anything put off with "Later" goes to the back. */
+export function whisperQueue(items: string[], later: string[]) {
+  const ordered = [...items.filter(isQuestion), ...items.filter((it) => !isQuestion(it))];
+  return [...ordered.filter((it) => !later.includes(it)), ...later.filter((it) => ordered.includes(it))];
+}
+
 const CHECK_EVERY_MS = 10_000;
 /** Times a dropped live connection is reopened during one recording. */
 const MAX_RECONNECTS = 5;
