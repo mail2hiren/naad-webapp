@@ -1,14 +1,18 @@
 // Live listening: words on screen as they are spoken, and the Whisperer's
 // questions ticked as they are asked and answered. It shares the recorder's
-// microphone (iPhones cut a stream when the mic is opened twice) and streams
-// to Deepgram with a 60-second pass from the live-listen function, so the
-// vendor key never reaches the browser. What it shows is provisional: the
-// full recording still makes the careful final note when the doctor stops.
+// microphone (iPhones cut a stream when the mic is opened twice), takes raw
+// 16 kHz PCM from it (src/lib/pcmStream.ts: iPhones record MP4, which the live
+// stream cannot decode) and streams that to Deepgram with a 60-second pass
+// from the live-listen function, so the vendor key never reaches the browser.
+// A dropped connection is reopened with a fresh pass while recording goes on.
+// What it shows is provisional: the full recording still makes the careful
+// final note when the doctor stops.
 // Demo mode plays the scripted visit at speaking pace instead.
 // Fails soft: if live listening is unavailable, recording works as before.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { startPcm, withPcmFormat, type PcmTap } from '../lib/pcmStream';
 import type { Speaker, Turn } from '../../supabase/functions/ambient-facts/facts.ts';
 
 export type LiveStatus = 'off' | 'connecting' | 'live' | 'unavailable';
@@ -18,6 +22,8 @@ export interface Heard { answer: string; quote: string }
 export const isQuestion = (item: string) => item.includes('?');
 
 const CHECK_EVERY_MS = 10_000;
+/** Times a dropped live connection is reopened during one recording. */
+const MAX_RECONNECTS = 5;
 
 type Ctx = { stage: 'consult' | 'physio' | 'reception'; patientId: string | null };
 
@@ -31,7 +37,9 @@ export function useLiveListen(ctx: Ctx, questions: string[]) {
   const ctxRef = useRef(ctx);
   useEffect(() => { ctxRef.current = ctx; });
   const wsRef = useRef<WebSocket | null>(null);
-  const recRef = useRef<MediaRecorder | null>(null);
+  const pcmRef = useRef<PcmTap | null>(null);
+  /** True from attach until detach: a closed socket in between is a drop, not an end. */
+  const activeRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const firstVoice = useRef<number | null>(null);
   const startedAt = useRef<number | null>(null);
@@ -100,63 +108,110 @@ export function useLiveListen(ctx: Ctx, questions: string[]) {
     }, CHECK_EVERY_MS);
   }, []);
 
+  const onResults = useCallback((ev: MessageEvent) => {
+    try {
+      const msg = JSON.parse(String(ev.data));
+      if (msg.type !== 'Results') return;
+      const alt = msg.channel?.alternatives?.[0];
+      if (!alt) return;
+      if (!msg.is_final) { setInterim(alt.transcript ?? ''); return; }
+      setInterim('');
+      // Group the final words by voice; the first voice heard is taken as the clinician.
+      let cur: number | null = null;
+      let buf: string[] = [];
+      const flush = () => {
+        if (!buf.length) return;
+        const who: Speaker = cur === null ? 'unknown' : cur === firstVoice.current ? 'clinician' : 'patient';
+        addWords(who, buf.join(' '));
+        buf = [];
+      };
+      for (const w of alt.words ?? []) {
+        const spk = typeof w.speaker === 'number' ? w.speaker : null;
+        if (spk !== null && firstVoice.current === null) firstVoice.current = spk;
+        if (spk !== cur) { flush(); cur = spk; }
+        buf.push(w.punctuated_word ?? w.word);
+      }
+      flush();
+    } catch { /* ignore a malformed message */ }
+  }, [addWords]);
+
+  /** Gets a pass and opens the live stream for PCM at `sampleRate`. Null if either fails. */
+  const connect = useCallback(async (sampleRate: number): Promise<WebSocket | null> => {
+    const c = ctxRef.current;
+    if (!c.patientId) return null;
+    const { data, error } = await supabase.functions.invoke('live-listen', { body: { action: 'pass', stage: c.stage, patient_id: c.patientId } });
+    if (error || !data?.access_token || !data?.listen_url) return null;
+    let url: string;
+    try { url = withPcmFormat(String(data.listen_url), sampleRate); } catch { return null; }
+    const open = (protocols: string[]) => new Promise<WebSocket>((resolve, reject) => {
+      const ws = new WebSocket(url, protocols);
+      ws.binaryType = 'arraybuffer';
+      ws.onopen = () => resolve(ws);
+      ws.onerror = () => reject(new Error('socket'));
+    });
+    try {
+      return await open(['bearer', data.access_token]);
+    } catch {
+      try { return await open(['token', data.access_token]); } catch { return null; }
+    }
+  }, []);
+
   /** Real microphone: open the live stream on the recorder's own stream. */
   const attach = useCallback(async (stream: MediaStream) => {
     const c = ctxRef.current;
     if (!c.patientId) return;
+    activeRef.current = true;
     setStatus('connecting');
-    const { data, error } = await supabase.functions.invoke('live-listen', { body: { action: 'pass', stage: c.stage, patient_id: c.patientId } });
-    if (error || !data?.access_token || !data?.listen_url) { setStatus('unavailable'); return; }
-
-    const open = (protocols: string[]) => new Promise<WebSocket>((resolve, reject) => {
-      const ws = new WebSocket(data.listen_url, protocols);
-      ws.onopen = () => resolve(ws);
-      ws.onerror = () => reject(new Error('socket'));
-    });
-    let ws: WebSocket;
+    // Start the audio tap first, while the tap that started recording is still recent
+    // (iPhones only let audio start close to a tap). Chunks before the socket opens are dropped.
+    let pcm: PcmTap;
     try {
-      ws = await open(['bearer', data.access_token]);
-    } catch {
-      try { ws = await open(['token', data.access_token]); } catch { setStatus('unavailable'); return; }
-    }
-    wsRef.current = ws;
-    ws.onmessage = (ev) => {
-      try {
-        const msg = JSON.parse(String(ev.data));
-        if (msg.type !== 'Results') return;
-        const alt = msg.channel?.alternatives?.[0];
-        if (!alt) return;
-        if (!msg.is_final) { setInterim(alt.transcript ?? ''); return; }
-        setInterim('');
-        // Group the final words by voice; the first voice heard is taken as the clinician.
-        let cur: number | null = null;
-        let buf: string[] = [];
-        const flush = () => {
-          if (!buf.length) return;
-          const who: Speaker = cur === null ? 'unknown' : cur === firstVoice.current ? 'clinician' : 'patient';
-          addWords(who, buf.join(' '));
-          buf = [];
-        };
-        for (const w of alt.words ?? []) {
-          const spk = typeof w.speaker === 'number' ? w.speaker : null;
-          if (spk !== null && firstVoice.current === null) firstVoice.current = spk;
-          if (spk !== cur) { flush(); cur = spk; }
-          buf.push(w.punctuated_word ?? w.word);
-        }
-        flush();
-      } catch { /* ignore a malformed message */ }
-    };
-    ws.onclose = () => { if (wsRef.current === ws) { wsRef.current = null; setStatus((s) => (s === 'live' ? 'off' : s)); } };
+      pcm = await startPcm(stream, (chunk) => {
+        const ws = wsRef.current;
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(chunk);
+      });
+    } catch { activeRef.current = false; setStatus('unavailable'); return; }
+    if (!activeRef.current) { pcm.stop(); return; } // stopped while starting
+    pcmRef.current = pcm;
 
-    const rec = new MediaRecorder(stream);
-    rec.ondataavailable = (e) => { if (e.data.size > 0 && ws.readyState === WebSocket.OPEN) ws.send(e.data); };
-    rec.start(250);
-    recRef.current = rec;
+    let reconnects = 0;
+    const wire = (ws: WebSocket) => {
+      wsRef.current = ws;
+      ws.onmessage = onResults;
+      ws.onclose = () => {
+        if (wsRef.current !== ws) return;
+        wsRef.current = null;
+        if (!activeRef.current) return;
+        // Dropped mid-visit (network, phone locked a moment, pass expired between
+        // reconnects): open a new stream with a new pass, a few times at most.
+        if (reconnects >= MAX_RECONNECTS) { setStatus('unavailable'); return; }
+        reconnects += 1;
+        setStatus('connecting');
+        setTimeout(() => {
+          if (!activeRef.current) return;
+          void connect(pcm.sampleRate).then((next) => {
+            if (!next) { if (activeRef.current) setStatus('unavailable'); return; }
+            if (!activeRef.current) { next.close(); return; }
+            wire(next);
+            setStatus('live');
+          });
+        }, 1000);
+      };
+    };
+
+    const ws = await connect(pcm.sampleRate);
+    if (!ws) {
+      pcm.stop(); pcmRef.current = null; activeRef.current = false;
+      setStatus('unavailable');
+      return;
+    }
+    if (!activeRef.current) { ws.close(); return; } // stopped while connecting
+    wire(ws);
     startedAt.current = Date.now();
     setStatus('live');
     void keepAwake(true);
     startTicking();
-  }, [addWords, keepAwake, startTicking]);
+  }, [connect, onResults, keepAwake, startTicking]);
 
   /** Demo mode: the scripted visit, one turn at a time. */
   const simulate = useCallback((script: Turn[], everyMs: number) => {
@@ -173,8 +228,9 @@ export function useLiveListen(ctx: Ctx, questions: string[]) {
   /** Stop listening (the recording itself is stopped by the recorder). Returns once the last check is in. */
   const detach = useCallback(async (finalTurns?: Turn[]) => {
     if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-    const rec = recRef.current; recRef.current = null;
-    if (rec && rec.state !== 'inactive') rec.stop();
+    activeRef.current = false;
+    const pcm = pcmRef.current; pcmRef.current = null;
+    pcm?.stop();
     const ws = wsRef.current; wsRef.current = null;
     if (ws && ws.readyState === WebSocket.OPEN) {
       try { ws.send(JSON.stringify({ type: 'CloseStream' })); } catch { /* closing anyway */ }

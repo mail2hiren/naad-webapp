@@ -1,0 +1,113 @@
+import { test, expect, type Page, type WebSocketRoute } from '@playwright/test';
+
+/**
+ * Live listening on the REAL capture path: fake microphone -> Web Audio PCM ->
+ * WebSocket to the speech service, with the live-listen pass and the speech
+ * service itself stubbed. Guards the iPhone fix: the stream must be raw
+ * 16 kHz linear16 with its format named in the address (iPhones record MP4,
+ * which the live service cannot decode), words must reach the screen, and a
+ * dropped connection must be reopened with a new pass.
+ */
+
+const LIVE_FN = /\/functions\/v1\/live-listen/;
+const FN = /\/functions\/v1\/transcribe-and-extract/;
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
+const LISTEN = 'wss://api.deepgram.com/v1/listen?model=nova-3&language=multi&diarize_model=latest&interim_results=true';
+
+async function stubPass(page: Page) {
+  const passes: unknown[] = [];
+  await page.route(LIVE_FN, async (route) => {
+    if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: CORS }); return; }
+    passes.push(route.request().postDataJSON());
+    await route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ access_token: 'test-pass', expires_in: 60, listen_url: LISTEN }) });
+  });
+  // The final upload when recording stops.
+  await page.route(FN, async (route) => {
+    if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: CORS }); return; }
+    await route.fulfill({ status: 422, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ error: 'no_speech', message: 'No speech was detected' }) });
+  });
+  return passes;
+}
+
+interface Socket { url: string; protocols: string; binaryBytes: number; textMessages: string[]; ws: WebSocketRoute }
+
+async function stubSpeech(page: Page) {
+  const sockets: Socket[] = [];
+  await page.routeWebSocket(/wss:\/\/api\.deepgram\.com\/v1\/listen/, (ws) => {
+    const s: Socket = { url: ws.url(), protocols: '', binaryBytes: 0, textMessages: [], ws };
+    sockets.push(s);
+    ws.onMessage((m) => {
+      if (typeof m === 'string') s.textMessages.push(m);
+      else s.binaryBytes += m.length;
+    });
+  });
+  return sockets;
+}
+
+const result = (words: { w: string; spk: number }[]) => JSON.stringify({
+  type: 'Results', is_final: true,
+  channel: { alternatives: [{ transcript: words.map((x) => x.w).join(' '), words: words.map((x) => ({ word: x.w, punctuated_word: x.w, speaker: x.spk })) }] },
+});
+
+async function login(page: Page) {
+  await page.goto('/login');
+  await page.getByTestId('login-role').selectOption('surgeon');
+  await page.getByTestId('login-email').fill('sagar@digiyaan.demo');
+  await page.getByTestId('login-password').fill('pass1234');
+  await page.getByTestId('login-submit').click();
+  await expect(page).toHaveURL(/\/doctor$/);
+}
+
+test('streams 16 kHz PCM to the live service, shows the words, and reconnects after a drop', async ({ page }) => {
+  const passes = await stubPass(page);
+  const sockets = await stubSpeech(page);
+  await login(page);
+  await page.getByTestId('open-chart').first().click();
+  await page.getByTestId('start-dictation').click();
+
+  // One pass, one socket, in the PCM format.
+  await expect.poll(() => sockets.length, { timeout: 10_000 }).toBe(1);
+  expect(passes).toHaveLength(1);
+  const u = new URL(sockets[0].url);
+  expect(u.searchParams.get('encoding')).toBe('linear16');
+  expect(u.searchParams.get('sample_rate')).toBe('16000');
+  expect(u.searchParams.get('channels')).toBe('1');
+  expect(u.searchParams.get('model')).toBe('nova-3');
+
+  // Audio flows: about 32 kB a second of 16-bit 16 kHz mono.
+  await expect.poll(() => sockets[0].binaryBytes, { timeout: 10_000 }).toBeGreaterThan(16_000);
+
+  // Words come back to the screen, labelled by voice.
+  sockets[0].ws.send(result([{ w: 'Where', spk: 0 }, { w: 'does', spk: 0 }, { w: 'it', spk: 0 }, { w: 'hurt?', spk: 0 }, { w: 'My', spk: 1 }, { w: 'knee.', spk: 1 }]));
+  await expect(page.getByTestId('live-transcript')).toContainText('Where does it hurt?');
+  await expect(page.getByTestId('live-transcript')).toContainText('My knee.');
+
+  // The connection drops mid-visit: a new pass, a new socket, audio again.
+  await sockets[0].ws.close({ code: 1011, reason: 'network' });
+  await expect.poll(() => sockets.length, { timeout: 10_000 }).toBe(2);
+  expect(passes).toHaveLength(2);
+  await expect.poll(() => sockets[1].binaryBytes, { timeout: 10_000 }).toBeGreaterThan(8_000);
+  sockets[1].ws.send(result([{ w: 'Since', spk: 1 }, { w: 'two', spk: 1 }, { w: 'months.', spk: 1 }]));
+  await expect(page.getByTestId('live-transcript')).toContainText('Since two months.');
+  await expect(page.getByTestId('live-transcript')).toContainText('Where does it hurt?'); // earlier words kept
+
+  // Stopping ends the stream cleanly and does not reconnect.
+  await page.getByTestId('stop-dictation').click();
+  await expect.poll(() => sockets[1].textMessages.some((m) => m.includes('CloseStream')), { timeout: 5_000 }).toBe(true);
+  await page.waitForTimeout(2_000);
+  expect(sockets).toHaveLength(2);
+});
+
+test('a refused pass leaves recording working and says live view is unavailable', async ({ page }) => {
+  await page.route(LIVE_FN, async (route) => {
+    if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: CORS }); return; }
+    await route.fulfill({ status: 502, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ error: 'Live listening is not available right now.' }) });
+  });
+  const sockets = await stubSpeech(page);
+  await login(page);
+  await page.getByTestId('open-chart').first().click();
+  await page.getByTestId('start-dictation').click();
+  await expect(page.getByTestId('live-transcript')).toContainText('Live view is not available right now');
+  await expect(page.getByTestId('stop-dictation')).toBeVisible(); // still recording
+  expect(sockets).toHaveLength(0);
+});

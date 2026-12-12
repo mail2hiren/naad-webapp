@@ -453,6 +453,19 @@ export function createMockSupabaseClient() {
       return { data: { statuses: checkQuestions(demoWhisper(qs, turns), qs.length, turns) }, error: null };
     }
     if (body?.action === 'done') return { data: { logged: false }, error: null };
+    // The real-capture test build (VITE_FORCE_REAL_AMBIENT=1) asks the stubbed
+    // function for a pass, so e2e can drive the real live stream path.
+    if (body?.action === 'pass' && import.meta.env.VITE_FORCE_REAL_AMBIENT === '1') {
+      try {
+        const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/live-listen`, {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+        });
+        const json = await res.json();
+        return res.ok ? { data: json, error: null } : { data: null, error: { message: json?.error ?? 'Request failed', context: { status: res.status } } };
+      } catch {
+        return { data: null, error: { message: 'mock: live-listen not reachable', context: { status: 0 } } };
+      }
+    }
     return { data: null, error: { message: 'mock: no live stream', context: { status: 404 } } };
   }
   // Files: kept in memory for the session (the real store is the private
