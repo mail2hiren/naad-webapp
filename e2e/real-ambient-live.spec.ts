@@ -127,3 +127,45 @@ test('a refused pass leaves recording working and says live view is unavailable'
   await expect(page.getByTestId('stop-dictation')).toBeVisible(); // still recording
   expect(sockets).toHaveLength(0);
 });
+
+test('reception sees live words during a walk-in, nothing is sent while paused, and stop closes the stream', async ({ page }) => {
+  const passes = await stubPass(page);
+  const sockets = await stubSpeech(page);
+  await login(page, 'receptionist', 'sunita@digiyaan.demo');
+  await expect(page).toHaveURL(/\/reception$/);
+  await page.getByTestId('nav-reception-walk-in').click();
+  await page.getByTestId('intake-name').fill('Live Walk-in Patient');
+  await page.getByTestId('start-ambient-intake').click();
+
+  // A reception pass for the walk-in created by that click, then PCM audio.
+  await expect.poll(() => sockets.length, { timeout: 10_000 }).toBe(1);
+  expect(passes).toHaveLength(1);
+  expect(passes[0]).toMatchObject({ action: 'pass', stage: 'reception' });
+  expect(String((passes[0] as { patient_id?: string }).patient_id || '')).not.toBe('');
+  expect(sockets[0].url).toContain('encoding=linear16');
+  await expect.poll(() => sockets[0].binaryBytes, { timeout: 10_000 }).toBeGreaterThan(8000);
+
+  sockets[0].ws.send(result([{ w: 'Name', spk: 0 }, { w: 'please?', spk: 0 }, { w: 'Ravi', spk: 1 }, { w: 'Kumar.', spk: 1 }]));
+  const box = page.getByTestId('live-transcript');
+  await expect(box).toContainText('You: Name please?');
+  await expect(box).toContainText('Patient: Ravi Kumar.');
+
+  // Paused: the stream stays open but no audio goes out.
+  await page.getByTestId('pause-walkin-btn').click();
+  await expect(page.getByTestId('resume-walkin-btn')).toBeVisible();
+  await page.waitForTimeout(400);
+  const held = sockets[0].binaryBytes;
+  await page.waitForTimeout(1500);
+  expect(sockets[0].binaryBytes).toBe(held);
+  expect(sockets).toHaveLength(1);
+
+  // Resumed: audio flows again on the same stream.
+  await page.getByTestId('resume-walkin-btn').click();
+  await expect.poll(() => sockets[0].binaryBytes, { timeout: 10_000 }).toBeGreaterThan(held + 4000);
+
+  // Stop: the stream is told to close and is not reopened.
+  await page.getByTestId('start-ambient-intake').click();
+  await expect.poll(() => sockets[0].textMessages.some((m) => m.includes('CloseStream')), { timeout: 10_000 }).toBe(true);
+  await page.waitForTimeout(2000);
+  expect(sockets).toHaveLength(1);
+});
