@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addDays, at, billStatusFor, billTotals, clashes, freeSlots, nextBillNumber, nextToken, slotsFor, balance,
+  addDays, at, billStatusFor, billTotals, clashes, freeSlots, nextBillNumber, nextToken, slotsFor, balance, visitIsCurrent,
 } from '../../src/lib/schedule.ts';
 
 const doctor = { id: 'pr-a', org_id: 'o', auth_user_id: null, name: 'Dr A', role: 'surgeon', title: null, specialty: 'Orthopedics', consult_fee: 800, preferred_language: 'en', active: true } as const;
@@ -80,4 +80,11 @@ test('working hours are checked before saving', async () => {
   assert.match(validateHours({ mon: [['10:00', '09:00']] }) ?? '', /Monday: a session must end after it starts/);
   assert.match(validateHours({ tue: [['09:00', '13:00'], ['12:00', '15:00']] }) ?? '', /Tuesday: sessions overlap/);
   assert.match(validateHours({ wed: [['9:00', '13:00']] }) ?? '', /HH:MM/);
+});
+
+test('visitIsCurrent: an outpatient visit left open from an earlier day is not resumed; a ward stay is', () => {
+  const today = '2026-12-12';
+  assert.equal(visitIsCurrent(new Date(2026, 11, 12, 9, 30).toISOString(), today), true);
+  assert.equal(visitIsCurrent(new Date(2026, 7, 27, 9, 30).toISOString(), today), false);
+  assert.equal(visitIsCurrent(new Date(2026, 7, 27, 9, 30).toISOString(), today, true), true);
 });

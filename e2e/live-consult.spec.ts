@@ -92,3 +92,25 @@ test('on a phone, the Whisperer shows one whole question at a time under the liv
   await page.getByTestId('whisper-strip-stop').click();
   await expect(page.getByTestId('phone-whisperer')).toHaveCount(0);
 });
+
+test('on a phone, after Stop, the review goes one step at a time from the bar at the bottom', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await startVisit(page);
+  await expect(page.getByTestId('phone-whisperer-count')).toHaveText('2 of 5 covered');
+  await page.getByTestId('whisper-strip-stop').click();
+  await page.getByRole('button', { name: 'Close' }).click();
+
+  const bar = page.getByTestId('review-steps');
+  await expect(bar.getByTestId('review-current')).toContainText('Not asked yet');
+  await expect(bar.getByTestId('review-next')).toContainText('Check the facts');
+  await bar.getByTestId('review-next').click();
+  await expect(bar.getByTestId('review-current')).toContainText('Check the facts');
+  await expect(page.getByTestId('facts-review')).toBeInViewport();
+  await bar.getByTestId('review-back').click();
+  await expect(bar.getByTestId('review-current')).toContainText('Not asked yet');
+
+  // Walk to the end: the last step is signing.
+  for (let n = 0; n < 6 && await bar.getByTestId('review-next').count(); n++) await bar.getByTestId('review-next').click();
+  await expect(bar.getByTestId('review-current')).toContainText('Sign and finish');
+  await expect(page.getByTestId('sign-card')).toBeInViewport();
+});
