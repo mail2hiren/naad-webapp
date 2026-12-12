@@ -97,6 +97,7 @@ test('a home exercise added by the physio shows in the patient app', async ({ pa
   await page.getByTestId('patient-login-email').fill('kavita@digiyaan.demo');
   await page.getByTestId('patient-login-password').fill('pass1234');
   await page.getByTestId('patient-login-submit').click();
+  await page.locator('[data-testid="pt-tab-exercises"]:visible, [data-testid="pt-tab-exercises-m"]:visible').first().click();
   await expect(page.getByTestId('my-exercises')).toContainText('Cat-camel');
   await expect(page.getByTestId('my-progress')).toBeVisible();
 });

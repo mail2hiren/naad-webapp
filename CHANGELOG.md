@@ -5,6 +5,15 @@ versions follow [SemVer](https://semver.org/) and each release is tagged `vX.Y.Z
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-12
+
+Patients have an Exercises tab with what their care team asked them to do and how they are improving.
+
+### Added
+- Patient app: an Exercises tab (between Visits and Medicines). It shows the home exercises from the physiotherapist's plan (the active plan, or the last finished one marked as finished), the exercises the doctor wrote in the latest signed visit, and an improvement graph of pain after each therapy session with one plain sentence ("Your pain has come down from 7 to 3 out of 10 over 5 sessions") and what the physio noted at the latest session (movement range, strength, getting around).
+- Home: a short exercises card with the same sentence that opens the Exercises tab. It replaces the home exercises and progress cards, which now live on the Exercises tab.
+- Read only: uses data the app already stores. No database change.
+
 ## [0.27.0] - 2026-12-12
 
 DigiYaan super admins can set a patient's app password by hand, for patients who can't get the reset email.

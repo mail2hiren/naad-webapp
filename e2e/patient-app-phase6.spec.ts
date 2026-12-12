@@ -20,7 +20,7 @@ test('home shows what needs attention; medicines, reports and vitals are the pat
   const alerts = page.getByTestId('home-alerts');
   await expect(alerts).toContainText('Your medicines are ready to collect');
   await expect(alerts).toContainText('Complete blood count');
-  await expect(page.getByTestId('my-exercises')).toBeVisible();
+  await expect(page.getByTestId('home-exercises')).toContainText('Your pain has come down from 5 to 4');
 
   await tab(page, 'medicines');
   await expect(page.getByTestId('rx-card').first()).toContainText('Ready to collect');
@@ -105,4 +105,16 @@ test('bills show what is owed, with a receipt; a signed-in patient stays signed 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Kavita Deshmukh' })).toBeVisible();
   await expect(page).toHaveURL(/tab=bills/);
+});
+
+test('the exercises tab shows what the physio and the doctor asked for, and the improvement graph', async ({ page }) => {
+  await patientLogin(page, 'ramesh@digiyaan.demo');
+  await page.getByTestId('home-open-exercises').click();
+  await expect(page.getByTestId('pt-tab-exercises-m')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('my-exercises')).toContainText('Your home exercises');
+  await expect(page.getByTestId('pt-doctor-exercises')).toContainText('Ankle pumps');
+  await expect(page.getByTestId('pt-doctor-exercises')).toContainText('3 sets of 15 · daily');
+  await expect(page.getByTestId('pt-trend-sentence')).toHaveText('Your pain has come down from 5 to 4 out of 10 over 2 sessions.');
+  await expect(page.getByTestId('pt-pain-chart')).toBeVisible();
+  await expect(page.getByTestId('pt-last-check')).toContainText('Hip flexion 0-80 deg');
 });
